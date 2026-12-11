@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flore du site — palette végétale locale</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Flore du site</h1>
+  <p>Cliquez sur la carte : les plantes observées autour du site, triées selon ses conditions, avec les pépinières <em>Végétal local</em> qui les produisent.</p>
+  <div class="recherche">
+    <input type="search" id="cherche-plante" placeholder="Chercher une plante, partout (nom français ou latin)…" autocomplete="off">
+    <ul id="suggestions" hidden></ul>
+  </div>
+</header>
+
+<main>
+  <section id="carte-col">
+    <div id="carte"></div>
+    <div class="reglages">
+      <label>Rayon
+        <select id="rayon">
+          <option value="0">la maille (~11 km)</option>
+          <option value="1" selected>maille + voisines (~33 km)</option>
+          <option value="2">large (~55 km)</option>
+        </select>
+      </label>
+    </div>
+
+    <h2>Climat</h2>
+    <div class="puces" id="periodes">
+      <button class="puce on" data-periode="att">Aujourd'hui</button>
+      <button class="puce" data-periode="ssp370">2050 · réchauffement modéré</button>
+      <button class="puce" data-periode="ssp585">2050 · réchauffement fort</button>
+    </div>
+    <div id="climat" class="climat"></div>
+
+    <h2>Conditions du site</h2>
+    <div id="conditions"></div>
+
+    <h2>Port</h2>
+    <div id="ports" class="puces"></div>
+
+    <h2>Usages</h2>
+    <div id="usages" class="puces"></div>
+    <p id="note-usages" class="note" hidden></p>
+
+    <h2>Filtres</h2>
+    <label class="case"><input type="checkbox" id="indigenes" checked> Espèces indigènes seulement</label>
+    <label class="case"><input type="checkbox" id="vl"> Disponibles en Végétal local</label>
+    <label class="case"><input type="checkbox" id="rares" checked> Masquer les espèces très rares ici (&lt; 3 obs.)</label>
+  </section>
+
+  <section id="liste-col">
+    <div id="fiche" hidden></div>
+    <div id="resume">Cliquez sur la carte pour choisir un site.</div>
+    <ol id="liste"></ol>
+  </section>
+
+  <aside id="palette-col">
+    <h2>Ma palette <span id="nb-palette"></span></h2>
+    <ol id="palette"></ol>
+    <button id="export" disabled>Exporter en CSV</button>
+    <p class="note">La palette est gardée dans ce navigateur.</p>
+  </aside>
+</main>
+
+<footer>
+  <p>Données : observations <a href="https://www.gbif.org">GBIF</a> depuis 1990 (GBIF.org, DOI en fin de page) ;
+  noms et statuts <a href="https://taxref.mnhn.fr">TAXREF</a> (MNHN) ;
+  port et hauteur <a href="https://uol.de/en/landeco/research/leda">LEDA Traitbase</a> (Kleyer et al. 2008) ; photos <a href="https://commons.wikimedia.org">Wikimedia Commons</a> (auteurs et licences sous chaque photo) ;
+  valeurs écologiques <a href="https://doi.org/10.3897/VCS.98324">EIVE 1.0</a> (Dengler et al. 2023, CC BY 4.0) ;
+  producteurs <a href="https://catalogue.vegetal-local.fr">Végétal local</a> (OFB) ;
+  climat 1981–2010 et 2041–2070 <a href="https://chelsa-climate.org">CHELSA v2.1</a> (Karger et al., CC0 ; moyenne de 5 modèles CMIP6, scénarios SSP3-7.0 et SSP5-8.5) ;
+  arbres des villes : inventaires open data de Paris, Bordeaux Métropole, Rennes Métropole, Toulouse Métropole, Nantes Métropole et Strasbourg ;
+  potentiel allergisant : guide <em>Végétation en ville</em> du <a href="https://www.pollens.fr">RNSA</a>.
+  Prototype — France métropolitaine. <span id="maj"></span></p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

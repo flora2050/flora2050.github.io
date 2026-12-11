@@ -1,0 +1,383 @@
+// Flore du site. Données en zones (voir script/build_zone.py) :
+//   dati/base.json        espèces, photos, pépinières, couverture des mailles avec la région d'origine Végétal local
+//   dati/zone/I_J.json    espèces observées par maille, chargées à la demande
+//   dati/distrib/CD.json  répartition d'une espèce (fiche), chargée à la demande
+const COND = [   // indice dans la ligne espèce, libellés aux deux bouts de l'échelle EIVE (0–10)
+  { k: 'L', i: 7, nom: 'Lumière',   bas: 'ombre profonde', haut: 'plein soleil', def: 7 },
+  { k: 'M', i: 4, nom: 'Humidité',  bas: 'très sec',       haut: 'inondé',       def: 5 },
+  { k: 'R', i: 6, nom: 'Sol (pH)',  bas: 'très acide',     haut: 'calcaire',     def: 6 },
+  { k: 'N', i: 5, nom: 'Fertilité', bas: 'très pauvre',    haut: 'très riche',   def: 5 },
+];
+const STATUT = { P: 'indigène', E: 'endémique', S: 'subendémique', C: 'cryptogène', I: 'introduite', J: 'envahissante',
+                 M: 'introduite non établie', B: 'occasionnelle', Y: 'introduite éteinte' };
+const INDIGENE = new Set(['P', 'E', 'S']);
+const PORTS = [['arbre', 'Arbres'], ['arbuste', 'Arbustes'], ['sous-arbrisseau', 'Sous-arbrisseaux'], ['grimpante', 'Grimpantes'],
+               ['vivace', 'Vivaces'], ['bulbeuse', 'Bulbeuses'], ['graminoide', 'Graminées, laîches'], ['fougere', 'Fougères'],
+               ['annuelle', 'Annuelles'], ['aquatique', 'Aquatiques'], ['', 'Port inconnu']];
+const NOM_PORT = { 'arbre': 'arbre', 'arbuste': 'arbuste', 'sous-arbrisseau': 'sous-arbrisseau', 'grimpante': 'grimpante', 'vivace': 'vivace',
+                   'bulbeuse': 'bulbeuse', 'graminoide': 'graminoïde', 'fougere': 'fougère', 'annuelle': 'annuelle', 'aquatique': 'aquatique' };
+const portsActifs = new Set();      // vide = tous
+// usages (data/usi.json : u.n nicchia climatica, u.c [villes, arbres, alignement, plantés récemment], u.a allergie RNSA 0/1/2)
+const USAGES = [
+  ['alignement', 'Arbre d\'alignement', (s, u) => u?.c?.[2] >= 50, 'planté en alignement (≥ 50 arbres de rue) à Paris, Bordeaux ou Rennes'],
+  ['ville', 'Arbre de ville', (s, u) => u?.c?.[0] >= 2, 'planté (≥ 30 arbres) dans au moins 2 des 6 villes'],
+  ['recent', 'Planté récemment en ville', (s, u) => u?.c?.[3] >= 100, 'au moins 100 jeunes arbres ou plantations depuis 2015 dans les inventaires'],
+  ['petit', 'Petit développement (≤ 8 m)', s => s[11] > 0 && s[11] <= 80, 'hauteur adulte LEDA ≤ 8 m : petits jardins, cours, pieds d\'immeuble'],
+  ['sec', 'Résiste à la sécheresse', (s, u) => (s[4] >= 0 && s[4] <= 35) || u?.n?.[2] <= 60, 'humidité EIVE ≤ 3,5 ou présente là où l\'été cumule moins de 60 mm'],
+  ['pollen', 'Sans pollen très allergisant', (s, u) => u?.a !== 2, 'exclut le potentiel allergisant « fort » du RNSA (bouleaux, cyprès, frênes, graminées…)'],
+];
+const usagesActifs = new Set();
+// inventaires (même ordre que script/usi.py) ; « récent » selon la ville : null = pas de donnée
+const VILLES = [['Paris', 'arbres « jeunes »'], ['Bordeaux', 'plantés depuis 2015'], ['Rennes', null],
+                ['Toulouse', 'stade « jeune »'], ['Nantes', 'moins de 20 ans'], ['Strasbourg', null]];
+const SANS_ALIGN = new Set(['Toulouse', 'Nantes', 'Strasbourg']);    // inventaires sans la mention alignement
+const villesDe = (u, k) => (u?.v || []).map((x, j) => [VILLES[j][0], x[k]]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+const PERIODES = { att: 'aujourd\'hui (1981–2010)', ssp370: '2041–2070, réchauffement modéré (SSP3-7.0)', ssp585: '2041–2070, réchauffement fort (SSP5-8.5)' };
+let periode = (location.hash.match(/c=(ssp370|ssp585)/) || [, 'att'])[1];      // lien partageable : …#48.85,2.35&c=ssp370
+const vignette = f => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=160`;
+const hauteur = dm => dm < 0 ? '' : dm >= 10 ? `${Math.round(dm / 10)} m` : `${dm * 10} cm`;
+const TOL = 2.5;          // écart maximal accepté sur chaque condition (échelle 0–10)
+
+let D, choix = null, marque = null, carre = null, regionSite = null;
+const etat = Object.fromEntries(COND.map(c => [c.k, { on: true, v: c.def }]));
+const palette = JSON.parse(localStorage.getItem('palette') || '[]');
+const $ = s => document.querySelector(s);
+
+// --- carte (rendu canvas : des milliers de mailles restent fluides)
+const carte = L.map('carte', { preferCanvas: true }).setView([46.6, 2.4], 5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 17,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(carte);
+carte.on('click', e => { choix = e.latlng; majPeriode(); dessine(); calcule(); });
+const h = location.hash.match(/^#(-?[\d.]+),(-?[\d.]+)/);           // lien partageable : …/#48.85,2.35
+if (h) { choix = L.latLng(+h[1], +h[2]); carte.setView(choix, 8); }
+
+// --- conditions
+$('#conditions').innerHTML = COND.map(c => `
+  <div class="cond" id="c-${c.k}">
+    <div class="titre"><label class="case"><input type="checkbox" checked data-k="${c.k}"> <b>${c.nom}</b></label>
+      <span class="val" id="v-${c.k}"></span></div>
+    <input type="range" min="0" max="10" step="0.5" value="${c.def}" data-k="${c.k}">
+    <div class="bornes"><span>${c.bas}</span><span>${c.haut}</span></div>
+  </div>`).join('');
+const mot = (c, v) => v <= 2 ? c.bas : v >= 8 ? c.haut : v <= 4 ? 'plutôt ' + c.bas.replace(/^très /, '') : v >= 6 ? 'plutôt ' + c.haut.replace(/^(très|plein) /, '') : 'moyen';
+function majCond() {
+  for (const c of COND) {
+    $(`#v-${c.k}`).textContent = etat[c.k].on ? `${etat[c.k].v} · ${mot(c, etat[c.k].v)}` : 'indifférent';
+    $(`#c-${c.k}`).classList.toggle('off', !etat[c.k].on);
+  }
+}
+$('#conditions').addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  if (e.target.type === 'checkbox') etat[k].on = e.target.checked; else etat[k].v = +e.target.value;
+  majCond(); calcule();
+});
+majCond();
+$('#ports').innerHTML = PORTS.map(([k, l]) => `<button class="puce" data-port="${k}">${l}</button>`).join('');
+$('#ports').addEventListener('click', e => {
+  const k = e.target.dataset.port; if (k === undefined) return;
+  portsActifs.has(k) ? portsActifs.delete(k) : portsActifs.add(k);
+  e.target.classList.toggle('on', portsActifs.has(k)); calcule();
+});
+function majPeriode(ecrire = true) {
+  for (const b of $('#periodes').children) b.classList.toggle('on', b.dataset.periode === periode);
+  if (choix && ecrire) history.replaceState(null, '', `#${choix.lat.toFixed(4)},${choix.lng.toFixed(4)}${periode !== 'att' ? '&c=' + periode : ''}`);
+}
+majPeriode(false);                                                   // au chargement, garder le lien tel quel (fiche p=…)
+$('#usages').innerHTML = USAGES.map(([k, l, , t]) => `<button class="puce" data-usage="${k}" title="${t}">${l}</button>`).join('');
+$('#usages').addEventListener('click', e => {
+  const k = e.target.dataset.usage; if (!k) return;
+  usagesActifs.has(k) ? usagesActifs.delete(k) : usagesActifs.add(k);
+  e.target.classList.toggle('on', usagesActifs.has(k)); calcule();
+});
+$('#periodes').addEventListener('click', e => {
+  const k = e.target.dataset.periode; if (!k) return;
+  periode = k; majPeriode(); calcule();
+});
+$('#climat').addEventListener('click', e => {
+  if (e.target.id !== 'voir-ana' || !calqueAna) return;
+  e.preventDefault();
+  const pts = [choix]; calqueAna.eachLayer(l => l.getLatLng && pts.push(l.getLatLng()));
+  carte.fitBounds(L.latLngBounds(pts), { padding: [30, 30] });
+});
+$('#climat').addEventListener('input', e => { if (e.target.id === 'analogues') calcule(); });
+for (const id of ['#rayon', '#indigenes', '#vl', '#rares']) $(id).addEventListener('input', () => { dessine(); calcule(); });
+
+// --- données
+const coin = (i, j) => [D.origine[0] + i * D.passo[0], D.origine[1] + j * D.passo[1]];
+fetch('dati/base.json').then(r => r.json()).then(d => {
+  D = d; D.zones = new Map();
+  D.region = new Map(d.copertura.map(([i, j, r]) => [`${i},${j}`, r]));
+  D.clim = new Map(d.copertura.filter(c => c[3]).map(([i, j, , v]) => [`${i},${j}`, { i, j, att: v.slice(0, 4), ssp370: v.slice(4, 8), ssp585: v.slice(8, 12) }]));
+  $('#maj').textContent = `Données du ${d.creato}` + (d.doi ? `, GBIF doi:${d.doi}.` : '.');
+  const [dl, dn] = d.passo;
+  for (const [i, j] of d.copertura) { const [a, b] = coin(i, j); L.rectangle([[a, b], [a + dl, b + dn]], { weight: 0, fillOpacity: .07, fillColor: '#3d6b35', interactive: false }).addTo(carte); }
+  rendPalette(); dessine(); calcule();
+  const hp = location.hash.match(/p=(\d+)/);                       // fiche partageable : …/#p=79734 (code TAXREF)
+  if (hp) { const i = D.specie.findIndex(s => s[9] === +hp[1]); if (i >= 0) afficheFiche(i); }
+});
+function zone(z) {                                                   // une zone = un fichier, gardé en mémoire
+  if (!D.zones.has(z)) D.zones.set(z, fetch(`dati/zone/${z}.json`).then(r => r.ok ? r.json() : {}).catch(() => ({})));
+  return D.zones.get(z);
+}
+
+function cadre(p) {
+  const [dl, dn] = D.passo, r = +$('#rayon').value;
+  const i0 = Math.floor((p.lat - D.origine[0]) / dl + 1e-9), j0 = Math.floor((p.lng - D.origine[1]) / dn + 1e-9);
+  const [sud, ouest] = coin(i0 - r, j0 - r), [nord, est] = coin(i0 + r + 1, j0 + r + 1);
+  return { i0, j0, r, sud, ouest, nord, est };
+}
+async function maillesAutour(p) {
+  const z = cadre(p), [ti, tj] = D.riquadro, res = [];
+  for (let i = z.i0 - z.r; i <= z.i0 + z.r; i++) for (let j = z.j0 - z.r; j <= z.j0 + z.r; j++) {
+    const c = (await zone(`${Math.floor(i / ti)}_${Math.floor(j / tj)}`))[`${i},${j}`];
+    if (c) res.push(c);
+  }
+  const r = D.region.get(`${z.i0},${z.j0}`);
+  return { ...z, res, region: r >= 0 ? D.regioni[r] : null };
+}
+
+function dessine() {
+  if (!choix || !D) return;
+  const z = cadre(choix);
+  if (marque) marque.remove(); if (carre) carre.remove();
+  marque = L.circleMarker(choix, { radius: 6, color: '#b5782a', weight: 2, fillOpacity: .8 }).addTo(carte);
+  carre = L.rectangle([[z.sud, z.ouest], [z.nord, z.est]], { color: '#3d6b35', weight: 1.5, fillOpacity: .08, interactive: false }).addTo(carte);
+}
+
+// --- pépinières : d'abord celles qui produisent l'espèce pour la région d'origine du site
+const vivaiLocaux = i => (D.vivai[i] || []).filter(v => !regionSite || v[2] === regionSite);
+
+// --- climat : [T max du mois le plus chaud, T min du mois le plus froid, pluie annuelle, pluie du trimestre le plus sec]
+const fmt = (x, u) => `${u === '°C' ? x.toFixed(1).replace('.', ',') : Math.round(x)} ${u}`;
+// l'espèce supporte-t-elle ce climat ? niche u.n = [T max supportée, T min supportée, trimestre sec minimal, pluie annuelle minimale]
+function tientClimat(i, f) {
+  const n = D.usi[i]?.n; if (!n) return null;
+  return f[0] <= n[0] + 0.5 && f[1] >= n[1] - 0.5 && f[3] >= n[2] * 0.9 && f[2] >= n[3] * 0.9;
+}
+// sites analogues : mailles dont le climat d'aujourd'hui ressemble le plus au climat futur du site
+function analogues(f, z) {
+  const d = c => Math.hypot((c.att[0] - f[0]) / 1.5, (c.att[1] - f[1]) / 2, Math.log((c.att[2] + 1) / (f[2] + 1)) / 0.25, Math.log((c.att[3] + 1) / (f[3] + 1)) / 0.3);
+  return [...D.clim.values()].filter(c => Math.abs(c.i - z.i0) > z.r + 1 || Math.abs(c.j - z.j0) > z.r + 1)
+    .map(c => ({ c, d: d(c) })).filter(x => x.d < 1.5).sort((a, b) => a.d - b.d).slice(0, 6);
+}
+let calqueAna = null;
+function climatHTML(cl, f, ana) {
+  const L4 = [['Été, max. du mois le plus chaud', 0, '°C'], ['Hiver, min. du mois le plus froid', 1, '°C'], ['Pluie annuelle', 2, 'mm'], ['Pluie du trimestre le plus sec', 3, 'mm']];
+  let h = '<table>' + L4.map(([n, k, u]) => `<tr><td>${n}</td><td>${fmt(cl.att[k], u)}</td>${f ? `<td>→ <b>${fmt(f[k], u)}</b></td>` : ''}</tr>`).join('') + '</table>';
+  if (f) h += `<label class="case"><input type="checkbox" id="analogues" ${$('#analogues')?.checked === false ? '' : 'checked'}> Ajouter les plantes des sites analogues</label>`
+    + `<p class="note">${ana.length ? `Le climat de 2050 ressemble au climat actuel de ${ana.length} maille${ana.length > 1 ? 's' : ''} (en violet, <a href="#" id="voir-ana">voir sur la carte</a>), à ${Math.round(Math.min(...ana.map(a => a.km)))}–${Math.round(Math.max(...ana.map(a => a.km)))} km.` : 'Aucune maille de France n\'a aujourd\'hui un climat assez proche.'}</p>`;
+  return h;
+}
+
+// --- calcul de la liste
+let tour = 0;
+async function calcule() {
+  if (!choix || !D) return;
+  const moi = ++tour, z = await maillesAutour(choix);
+  if (moi !== tour) return;                                          // un calcul plus récent est en cours
+  regionSite = z.region;
+  const cl = D.clim.get(`${z.i0},${z.j0}`), f = cl && periode !== 'att' ? cl[periode] : null;
+  let ana = f ? analogues(f, z) : [];
+  const avecAna = f && $('#analogues')?.checked !== false;
+  const anaObs = new Map();
+  if (avecAna) {
+    const [ti, tj] = D.riquadro;
+    for (const a of ana) {
+      const c = (await zone(`${Math.floor(a.c.i / ti)}_${Math.floor(a.c.j / tj)}`))[`${a.c.i},${a.c.j}`] || [];
+      for (let k = 0; k < c.length; k += 2) anaObs.set(c[k], (anaObs.get(c[k]) || 0) + c[k + 1]);
+    }
+    if (moi !== tour) return;
+  }
+  const [dl, dn] = D.passo;
+  ana = ana.map(a => ({ ...a, km: carte.distance(choix, coin(a.c.i + .5, a.c.j + .5)) / 1000 }));
+  if (calqueAna) calqueAna.remove();
+  // carré de la maille + cercle de taille fixe à l'écran, visible même à petite échelle
+  calqueAna = L.layerGroup(ana.flatMap(a => { const [p, q] = coin(a.c.i, a.c.j); return [
+    L.rectangle([[p, q], [p + dl, q + dn]], { color: '#6b3d8f', weight: 1.5, fillOpacity: .35, interactive: false }),
+    L.circleMarker([p + dl / 2, q + dn / 2], { radius: 7, color: '#6b3d8f', weight: 2, fillOpacity: .5 }).bindTooltip(`Site analogue · ${Math.round(a.km)} km`)]; })).addTo(carte);
+  $('#climat').innerHTML = cl ? climatHTML(cl, f, ana) : '<p class="note">Climat inconnu ici.</p>';
+  if (!z.res.length) { $('#resume').textContent = 'Pas de données ici.'; $('#liste').innerHTML = ''; return; }
+  const obs = new Map();
+  for (const c of z.res) for (let k = 0; k < c.length; k += 2) obs.set(c[k], (obs.get(c[k]) || 0) + c[k + 1]);
+  const ici = obs.size;
+  for (const [k, n] of anaObs) if (!obs.has(k)) obs.set(k, -n);     // négatif = observée seulement dans les sites analogues
+  let aRisque = 0;
+  const actives = COND.filter(c => etat[c.k].on);
+  const seulInd = $('#indigenes').checked, seulVL = $('#vl').checked, minObs = $('#rares').checked ? 3 : 1;
+  const lignes = [];
+  const usages = USAGES.filter(u => usagesActifs.has(u[0]));
+  for (const [i, n] of obs) {
+    const s = D.specie[i], u = D.usi[i];
+    if (portsActifs.size && !portsActifs.has(s[10])) continue;
+    if (Math.abs(n) < minObs || (seulInd && !INDIGENE.has(s[3])) || (seulVL && !vivaiLocaux(i).length)) continue;
+    if (usages.some(x => !x[2](s, u))) continue;
+    if (f && !tientClimat(i, f)) { if (n > 0) aRisque++; continue; }
+    let ecart = 0, ok = true;
+    for (const c of actives) {
+      const v = s[c.i];
+      const d = v < 0 ? 1.5 : Math.abs(v / 10 - etat[c.k].v);     // valeur inconnue : pénalité modérée
+      if (d > TOL) { ok = false; break; }
+      ecart += d;
+    }
+    if (!ok) continue;
+    const accord = actives.length ? 1 - ecart / actives.length / TOL : 1;
+    lignes.push({ i, n, accord, rang: accord * 0.7 + Math.min(1, Math.log10(Math.abs(n)) / 3) * 0.3 - (n < 0 ? 0.1 : 0) });
+  }
+  lignes.sort((a, b) => b.rang - a.rang);
+  const nVL = lignes.filter(l => vivaiLocaux(l.i).length).length, nAna = lignes.filter(l => l.n < 0).length;
+  $('#resume').innerHTML = `<b>${lignes.length}</b> espèces adaptées sur ${ici} observées dans la zone (${z.res.length} maille${z.res.length > 1 ? 's' : ''})`
+    + (f ? ` · climat <b>${PERIODES[periode]}</b> : ${aRisque} espèces d'ici écartées (hors de leur climat connu)${nAna ? `, ${nAna} venues des sites analogues` : ''}` : '')
+    + (regionSite ? ` · région d'origine <b>${regionSite}</b> · <b>${nVL}</b> disponibles en Végétal local de cette origine` : '');
+  const ville = usages.some(x => ['alignement', 'ville', 'recent'].includes(x[0]));
+  $('#note-usages').hidden = !(ville && seulInd);
+  $('#note-usages').textContent = 'Beaucoup d\'arbres de ville sont introduits (sophora, micocoulier, platane…) : décochez « Espèces indigènes seulement » pour les voir.';
+  $('#liste').innerHTML = lignes.slice(0, 300).map(ligneHTML).join('') + (lignes.length > 300 ? '<li class="meta">… affinez les filtres pour voir la suite.</li>' : '');
+}
+
+function ligneHTML({ i, n, accord }) {
+  const s = D.specie[i], loc = vivaiLocaux(i), tous = D.vivai[i] || [];
+  const st = s[3], badge = st === 'J' ? '<span class="badge inv">envahissante</span>' : INDIGENE.has(st) ? '' : `<span class="badge intro">${STATUT[st] || st}</span>`;
+  const jauges = COND.map(c => `<span class="jauge" title="${c.nom}">${c.nom.split(' ')[0]}<i>${s[c.i] >= 0 ? `<b style="left:calc(${s[c.i]}% - 1px)"></b>` : ''}</i></span>`).join('');
+  const nb = new Set(loc.map(x => x[0])).size;
+  const vl = nb ? `<span class="badge vl" data-vivai="${i}">Végétal local · ${nb} producteur${nb > 1 ? 's' : ''}</span>`
+           : tous.length ? `<span class="badge vl autre" data-vivai="${i}">Végétal local, autre origine</span>` : '';
+  const ph = D.foto[i];
+  const photo = ph ? `<a class="photo" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(ph[0])}" target="_blank" rel="noopener" title="${(ph[1] + ' · ' + ph[2]).replace(/"/g, '')}"><img loading="lazy" src="${vignette(ph[0])}" alt="${s[0]}"><small>${ph[1] ? ph[1].slice(0, 28) + ' · ' : ''}${ph[2]}</small></a>` : '<span class="photo vide"></span>';
+  const port = [NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(' · ');
+  const u = D.usi[i] || {}, us = [];
+  const tip = k => villesDe(u, k).map(([v, n]) => `${v} ${n}`).join(' · ');
+  if (u.c?.[2] >= 50) us.push(`<span class="badge ville" title="Alignement : ${tip(1)}">alignement</span>`);
+  else if (u.c?.[0] >= 2) us.push(`<span class="badge ville" title="Arbres plantés : ${tip(0)}">arbre de ville</span>`);
+  if (usagesActifs.has('recent') && u.c?.[3]) us.push(`<span class="badge ville" title="Plantations récentes">récent : ${villesDe(u, 2).slice(0, 3).map(([v]) => v).join(', ')}</span>`);
+  if (u.a === 2) us.push('<span class="badge pollen" title="potentiel allergisant fort (RNSA)">pollen allergisant</span>');
+  if (n < 0) us.push('<span class="badge ana" title="observée dans les sites au climat analogue, pas encore autour du site">site analogue</span>');
+  return `<li data-i="${i}"><div class="ligne">${photo}<div>
+      <div class="nom-fr">${s[1] || s[0]}${badge}${vl}${us.join('')}</div>
+      <div class="nom-lat">${s[0]} — ${s[2]}</div>
+      ${port ? `<div class="port">${port}</div>` : ''}
+      <div class="jauges">${jauges}</div>
+      <div class="meta">${n > 0 ? `${n} observation${n > 1 ? 's' : ''} dans la zone` : `${-n} observation${n < -1 ? 's' : ''} dans les sites analogues`} · <a href="https://inpn.mnhn.fr/espece/cd_nom/${s[9]}" target="_blank" rel="noopener">fiche INPN</a></div>
+    </div><div><div class="score">${Math.round(accord * 100)} %</div>
+      <button class="ajout" data-ajout="${i}">${dansPalette(s[0]) ? '✓' : '+ palette'}</button></div></div></li>`;
+}
+
+// --- producteurs
+$('#liste').addEventListener('click', e => {
+  const iv = e.target.dataset.vivai, ia = e.target.dataset.ajout;
+  if (iv !== undefined) {
+    const li = e.target.closest('li'), deja = li.querySelector('.vivai');
+    if (deja) { deja.remove(); return; }
+    const div = document.createElement('div'); div.className = 'vivai'; div.innerHTML = vivaiHTML(iv);
+    li.querySelector('.ligne > div').appendChild(div);
+  }
+  if (ia !== undefined) { basculePalette(+ia); e.target.textContent = dansPalette(D.specie[ia][0]) ? '✓' : '+ palette'; }
+});
+
+function vivaiHTML(i) {
+  const km = pid => { const p = D.produttori[pid]; return choix && p && p[4] != null ? carte.distance(choix, [p[4], p[5]]) / 1000 : 1e9; };
+  const bloc = lignes => {
+    const par = new Map();
+    for (const [pid, gamme, reg] of lignes) { if (!par.has(pid)) par.set(pid, new Set()); par.get(pid).add(`${gamme} (${reg})`); }
+    return [...par].sort((a, b) => km(a[0]) - km(b[0])).map(([pid, g]) => {     // le plus proche du site d'abord
+      const p = D.produttori[pid] || ['?', '', '', ''];
+      const dist = km(pid) < 1e9 ? ` · ${Math.round(km(pid))} km` : '';
+      return `<div><a href="https://catalogue.vegetal-local.fr/fiche-producteur/${pid}" target="_blank" rel="noopener">${p[0]}</a> — ${p[1]} (${p[2].slice(0, 2)})${dist}<br><small>${[...g].join(' · ')}</small></div>`;
+    }).join('');
+  };
+  const tous = D.vivai[i] || [], loc = tous.filter(v => v[2] === regionSite), autres = tous.filter(v => v[2] !== regionSite);
+  if (!regionSite) return bloc(tous);
+  return (loc.length ? `<div class="vivai-titre">Origine ${regionSite} (adaptée au site)</div>${bloc(loc)}` : `<div class="vivai-titre">Aucun producteur pour l'origine ${regionSite}</div>`)
+       + (autres.length ? `<details><summary>Autres origines (${new Set(autres.map(v => v[0])).size} producteurs)</summary>${bloc(autres)}</details>` : '');
+}
+
+// --- recherche d'une plante : indépendante du site et des filtres
+const sansAccent = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+let presence = null;
+$('#cherche-plante').addEventListener('input', e => {
+  const q = sansAccent(e.target.value.trim()), ul = $('#suggestions');
+  if (q.length < 2 || !D) { ul.hidden = true; return; }
+  if (!D.recherche) D.recherche = D.specie.map(s => sansAccent(s[0] + ' | ' + s[1]));
+  const res = [];
+  D.recherche.forEach((t, i) => { const k = t.indexOf(q); if (k >= 0) res.push([k === 0 || t[k - 1] === ' ' ? 0 : 1, D.specie[i][1] ? 0 : 1, i]); });
+  res.sort((a, b) => a[0] - b[0] || a[1] - b[1] || D.specie[a[2]][0].localeCompare(D.specie[b[2]][0]));
+  ul.innerHTML = res.slice(0, 12).map(([, , i]) => `<li data-fiche="${i}"><b>${D.specie[i][1] || D.specie[i][0]}</b> <i>${D.specie[i][0]}</i></li>`).join('') || '<li class="meta">Aucune plante trouvée</li>';
+  ul.hidden = false;
+});
+$('#suggestions').addEventListener('click', e => {
+  const li = e.target.closest('[data-fiche]'); if (!li) return;
+  $('#suggestions').hidden = true; $('#cherche-plante').value = ''; afficheFiche(+li.dataset.fiche);
+});
+document.addEventListener('click', e => { if (!e.target.closest('.recherche')) $('#suggestions').hidden = true; });
+
+async function afficheFiche(i) {
+  const s = D.specie[i], ph = D.foto[i];
+  // répartition sur la carte : chaque maille où l'espèce est observée, plus foncée si plus d'observations
+  if (presence) presence.remove();
+  presence = L.layerGroup().addTo(carte);
+  const dist = await fetch(`dati/distrib/${s[9]}.json`).then(r => r.ok ? r.json() : []).catch(() => []);
+  const [dl, dn] = D.passo; let total = 0;
+  for (const [ci, cj, n] of dist) {
+    total += n; const [a, b] = coin(ci, cj);
+    L.rectangle([[a, b], [a + dl, b + dn]], { weight: 0, fillColor: '#b5782a', fillOpacity: Math.min(.8, .25 + Math.log10(n) / 4), interactive: false }).addTo(presence);
+  }
+  const nb = dist.length;
+  const cond = COND.map(c => `<div><b>${c.nom}</b> : ${s[c.i] >= 0 ? `${(s[c.i] / 10).toFixed(1)} · ${mot(c, s[c.i] / 10)}` : 'non renseigné'}</div>`).join('');
+  const port = [NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(' · ');
+  const u = D.usi[i] || {}, ALL = ['faible', 'modéré', 'fort'];
+  const plus = [
+    u.n ? `<div><b>Climat supporté</b> (France et Italie) : été jusqu'à ${fmt(u.n[0], '°C')}, hiver jusqu'à ${fmt(u.n[1], '°C')}, trimestre sec dès ${fmt(u.n[2], 'mm')}</div>` : '',
+    u.v ? `<div><b>En ville</b> (inventaires open data) :<table class="villes"><tr><th></th><th>arbres</th><th>alignement</th><th>récents</th></tr>`
+      + VILLES.map(([v, def], j) => u.v[j][0] ? `<tr><td>${v}</td><td>${u.v[j][0]}</td><td>${SANS_ALIGN.has(v) ? '–' : u.v[j][1]}</td><td title="${def || 'pas de date de plantation'}">${def ? u.v[j][2] : '–'}</td></tr>` : '').join('')
+      + `</table><small>Récents : ${VILLES.filter(x => x[1]).map(([v, d]) => `${v} ${d}`).join(' ; ')}. – = donnée absente.</small></div>` : '',
+    u.a !== undefined ? `<div><b>Pollen</b> : potentiel allergisant ${ALL[u.a]} (RNSA)</div>` : '',
+  ].join('');
+  $('#fiche').innerHTML = `<button class="fermer" id="fermer-fiche">× Fermer</button>
+    <div class="fiche-tete">
+      ${ph ? `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(ph[0])}" target="_blank" rel="noopener"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(ph[0])}?width=400" alt="${s[0]}"></a>` : ''}
+      <div>
+        <h2>${s[1] || s[0]}</h2>
+        <div class="nom-lat">${s[0]} — ${s[2]}</div>
+        ${port ? `<div class="port">${port}</div>` : ''}
+        <div class="meta">${STATUT[s[3]] || s[3]} en France · ${total ? `${total} observations dans ${nb} maille${nb > 1 ? 's' : ''} (en orange sur la carte)` : 'pas d\'observation dans la zone couverte'}</div>
+        <div class="fiche-cond">${cond}${plus}</div>
+        <div class="meta"><a href="https://inpn.mnhn.fr/espece/cd_nom/${s[9]}" target="_blank" rel="noopener">fiche INPN</a>
+          ${ph ? ` · photo ${ph[1] || ''} (${ph[2]})` : ''}</div>
+        <button class="ajout" data-ajout="${i}">${dansPalette(s[0]) ? '✓ dans la palette' : '+ palette'}</button>
+      </div>
+    </div>
+    ${D.vivai[i] ? `<h3>Producteurs Végétal local</h3><div class="vivai">${vivaiHTML(i)}</div>` : '<p class="meta">Pas de producteur Végétal local connu pour cette espèce.</p>'}`;
+  $('#fiche').hidden = false;
+  $('#fiche').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('#fiche').addEventListener('click', e => {
+  if (e.target.id === 'fermer-fiche') { $('#fiche').hidden = true; if (presence) { presence.remove(); presence = null; } return; }
+  const ia = e.target.dataset.ajout;
+  if (ia !== undefined) { basculePalette(+ia); e.target.textContent = dansPalette(D.specie[ia][0]) ? '✓ dans la palette' : '+ palette'; calcule(); }
+});
+
+// --- palette
+const dansPalette = nom => palette.some(p => p.lat === nom);
+function basculePalette(i) {
+  const s = D.specie[i], k = palette.findIndex(p => p.lat === s[0]);
+  if (k >= 0) palette.splice(k, 1);
+  else palette.push({ lat: s[0], fr: s[1], fam: s[2], port: [NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(', '), statut: STATUT[s[3]] || s[3], eive: COND.map(c => s[c.i] >= 0 ? s[c.i] / 10 : ''),
+                      origine: regionSite || '', clim: D.usi[i]?.n ? `${D.usi[i].n[0]} °C / ${D.usi[i].n[1]} °C / ${D.usi[i].n[2]} mm` : '',
+                      ville: D.usi[i]?.c ? villesDe(D.usi[i], 0).map(([v, n]) => `${v} ${n}`).join(', ') : '', recent: D.usi[i]?.c ? villesDe(D.usi[i], 2).map(([v, n]) => `${v} ${n}`).join(', ') : '', pollen: D.usi[i]?.a !== undefined ? ['faible', 'modéré', 'fort'][D.usi[i].a] : '', vl: [...new Set(vivaiLocaux(i).map(x => (D.produttori[x[0]] || [''])[0]))].join(' / ') });
+  localStorage.setItem('palette', JSON.stringify(palette)); rendPalette();
+}
+function rendPalette() {
+  $('#nb-palette').textContent = palette.length ? `(${palette.length})` : '';
+  $('#palette').innerHTML = palette.map((p, k) => `<li>${p.fr || p.lat} <span>${p.lat}</span> <button data-suppr="${k}" title="Retirer">×</button></li>`).join('');
+  $('#export').disabled = !palette.length;
+}
+$('#palette').addEventListener('click', e => {
+  const k = e.target.dataset.suppr; if (k === undefined) return;
+  palette.splice(+k, 1); localStorage.setItem('palette', JSON.stringify(palette)); rendPalette(); calcule();
+});
+$('#export').addEventListener('click', () => {
+  const t = [['Nom latin', 'Nom français', 'Famille', 'Port, hauteur', 'Statut', ...COND.map(c => c.nom + ' (EIVE)'), 'Région d\'origine', 'Producteurs Végétal local (cette origine)',
+              'Climat supporté (été max / hiver min / trimestre sec)', 'Arbres plantés par ville', 'Plantations récentes par ville', 'Potentiel allergisant (RNSA)'],
+             ...palette.map(p => [p.lat, p.fr, p.fam, p.port || '', p.statut, ...p.eive, p.origine || '', p.vl, p.clim || '', p.ville || '', p.recent || '', p.pollen || ''])];
+  const csv = '﻿' + t.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'palette-vegetale.csv'; a.click();
+});
