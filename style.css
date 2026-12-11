@@ -100,3 +100,9 @@ table.villes td, table.villes th { padding: .1rem .5rem; text-align: right; bord
 table.villes td:first-child { text-align: left; }
 table.villes th { color: #777; }
 .badge.limite { background: #fbe9c8; color: #8a5a00; }
+
+/* la colonna centrale è alta quanto la colonna laterale: la lista riempie lo spazio e scorre all'interno.
+   contain: size impedisce alla lista lunga di allungare la riga della griglia */
+#liste-col { align-self: stretch; display: flex; flex-direction: column; min-height: 0; }
+#liste { flex: 1 1 auto; max-height: none; contain: size; min-height: 20rem; }
+@media (max-width: 1000px) { #liste { contain: none; max-height: 75vh; } }
