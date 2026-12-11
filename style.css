@@ -67,9 +67,9 @@ footer a { color: var(--vert); }
 .puces { display: flex; flex-wrap: wrap; gap: .35rem; }
 .puce { font-size: .82rem; padding: .2rem .55rem; border-radius: 99px; border-color: var(--trait); color: var(--texte); }
 .puce.on { background: var(--vert); border-color: var(--vert); color: #fff; }
-.recherche { position: relative; max-width: 34rem; margin-top: .7rem; }
+.recherche { position: relative; z-index: 1100;   /* sopra i controlli di Leaflet (1000) */ max-width: 34rem; margin-top: .7rem; }
 .recherche input { font-size: 1rem; padding: .55rem .8rem; border: 1.5px solid var(--vert); border-radius: 8px; width: 100%; }
-#suggestions { position: absolute; z-index: 1000; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 0; list-style: none;
+#suggestions { position: absolute; z-index: 1100; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 0; list-style: none;
   background: #fff; border: 1px solid var(--trait); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.1); max-height: 60vh; overflow-y: auto; }
 #suggestions li { padding: .45rem .8rem; cursor: pointer; }
 #suggestions li:hover { background: var(--vert-clair); }
