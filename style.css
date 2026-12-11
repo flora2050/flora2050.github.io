@@ -109,3 +109,4 @@ table.villes th { color: #777; }
 #liste .nom-fr, #liste .nom-lat { cursor: pointer; }
 #liste .nom-fr:hover, #liste .nom-lat:hover { color: var(--vert); text-decoration: underline; text-decoration-color: var(--trait); }
 #liste .nom-fr .badge { text-decoration: none; }
+footer .auteur { margin-top: .6rem; font-size: .9rem; }

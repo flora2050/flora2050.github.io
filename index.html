@@ -78,9 +78,12 @@
   arbres des villes : inventaires open data de Paris, Bordeaux Métropole, Rennes Métropole, Toulouse Métropole, Nantes Métropole et Strasbourg ;
   potentiel allergisant : guide <em>Végétation en ville</em> du <a href="https://www.pollens.fr">RNSA</a>.
   Prototype — France métropolitaine. <span id="maj"></span></p>
+  <p class="auteur">Roberto dell'Orco · <span class="courriel" data-u="rdorco" data-d="sporastudio.com"></span> · <a href="a-propos.html">À propos et méthode</a></p>
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="app.js"></script>
+<script>// adresse assemblée dans le navigateur : absente du texte de la page, moins exposée au spam
+for (const e of document.querySelectorAll('.courriel')) { const a = `${e.dataset.u}@${e.dataset.d}`; e.innerHTML = `<a href="mailto:${a}">${a}</a>`; }</script>
 </body>
 </html>

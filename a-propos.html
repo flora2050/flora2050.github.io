@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>À propos — Flora2050</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .texte { max-width: 42rem; margin: 0 auto; padding: 1rem 1.5rem 3rem; line-height: 1.6; font-size: 1.05rem; }
+  .texte h2 { margin-top: 2rem; }
+  .texte .signature { margin-top: 2.5rem; color: var(--doux); }
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="./" style="color:inherit;text-decoration:none">Flora2050</a></h1>
+  <p>À propos de l'outil et de sa méthode.</p>
+</header>
+
+<main style="display:block">
+<article class="texte">
+
+<h2>Pourquoi cet outil</h2>
+<p>Choisir les plantes d'un projet commence par le site : sa lumière, son sol, son eau, son climat. Les plantes qui poussent déjà autour, spontanément, en disent beaucoup. Flora2050 rassemble ces observations pour chaque lieu de France et les croise avec l'écologie des espèces, les pépinières qui produisent des plants d'origine locale et le climat qui vient.</p>
+<p>L'outil sert à composer une première palette végétale : une liste de départ, argumentée, à affiner sur le terrain et avec les pépiniéristes.</p>
+
+<h2>Comment il fonctionne</h2>
+<p><b>Les plantes du site.</b> En cliquant sur la carte, on obtient les espèces observées depuis 1990 dans un rayon d'environ 10 à 50 km (observations naturalistes réunies par GBIF). Chaque espèce est comparée aux conditions choisies (lumière, humidité, pH, fertilité) grâce aux indicateurs écologiques EIVE.</p>
+<p><b>L'origine locale.</b> Pour chaque site, l'outil indique la région d'origine <em>Végétal local</em> et les producteurs qui cultivent l'espèce dans cette région, du plus proche au plus lointain.</p>
+<p><b>Le climat de 2050.</b> Pour chaque espèce, on mesure le climat des lieux où elle pousse aujourd'hui en France et en Italie : chaleur de l'été, froid de l'hiver, pluie, sécheresse estivale. On compare ensuite ce climat à celui du site en 2041–2070 (scénarios de réchauffement modéré et fort, CHELSA). Une espèce reste proposée si le futur climat du site entre dans sa gamme ; elle est signalée « à la limite » quand le site deviendra plus chaud ou plus sec que 90 % des lieux où elle vit. L'outil propose aussi les plantes des « sites analogues », ces lieux dont le climat actuel ressemble au climat futur du site.</p>
+<p><b>La ville.</b> Les inventaires d'arbres de six métropoles disent quelles espèces sont plantées en alignement, dans les parcs, et lesquelles les services des espaces verts choisissent aujourd'hui. Le potentiel allergisant suit le guide du RNSA.</p>
+
+<h2>Ses limites</h2>
+<p>Les observations reflètent l'endroit où les naturalistes regardent : les villes et les espaces protégés sont mieux décrits que les campagnes. Le climat est une moyenne sur des mailles d'une dizaine de kilomètres ; le microclimat d'une rue, d'un talus ou d'une cour se lit sur place. La gamme climatique d'une espèce décrit l'endroit où elle vit aujourd'hui, ce qui laisse de côté une part de sa capacité d'adaptation. Ces données éclairent un choix ; le regard du concepteur, le sol réel et le conseil des pépiniéristes le complètent.</p>
+
+<h2>Sources</h2>
+<p>GBIF (observations, DOI en pied de page de la carte), TAXREF (MNHN), EIVE 1.0 (Dengler et al. 2023), LEDA Traitbase, Wikimedia Commons, Végétal local (OFB), CHELSA v2.1 (Karger et al.), inventaires d'arbres open data de Paris, Bordeaux Métropole, Rennes Métropole, Toulouse Métropole, Nantes Métropole et Strasbourg, guide <em>Végétation en ville</em> du RNSA. Le code et les données sont publics sur <a href="https://github.com/flora2050/flora2050.github.io">GitHub</a>.</p>
+
+<p class="signature">Roberto dell'Orco · <span class="courriel" data-u="rdorco" data-d="sporastudio.com"></span></p>
+
+</article>
+</main>
+<script>// adresse assemblée dans le navigateur : absente du texte de la page, moins exposée au spam
+for (const e of document.querySelectorAll('.courriel')) { const a = `${e.dataset.u}@${e.dataset.d}`; e.innerHTML = `<a href="mailto:${a}">${a}</a>`; }</script>
+</body>
+</html>
