@@ -1,4 +1,4 @@
-// Flora 2050. Données en zones (voir script/build_zone.py) :
+// Flora2050. Données en zones (voir script/build_zone.py) :
 //   dati/base.json        espèces, photos, pépinières, couverture des mailles avec la région d'origine Végétal local
 //   dati/zone/I_J.json    espèces observées par maille, chargées à la demande
 //   dati/distrib/CD.json  répartition d'une espèce (fiche), chargée à la demande
