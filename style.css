@@ -106,3 +106,6 @@ table.villes th { color: #777; }
 #liste-col { align-self: stretch; display: flex; flex-direction: column; min-height: 0; }
 #liste { flex: 1 1 auto; max-height: none; contain: size; min-height: 20rem; }
 @media (max-width: 1000px) { #liste { contain: none; max-height: 75vh; } }
+#liste .nom-fr, #liste .nom-lat { cursor: pointer; }
+#liste .nom-fr:hover, #liste .nom-lat:hover { color: var(--vert); text-decoration: underline; text-decoration-color: var(--trait); }
+#liste .nom-fr .badge { text-decoration: none; }

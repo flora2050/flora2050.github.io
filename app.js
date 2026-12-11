@@ -288,6 +288,8 @@ $('#liste').addEventListener('click', e => {
     li.querySelector('.ligne > div').appendChild(div);
   }
   if (ia !== undefined) { basculePalette(+ia); e.target.textContent = dansPalette(D.specie[ia][0]) ? '✓' : '+ palette'; }
+  // clic sur le nom (pas sur un badge) : la fiche s'ouvre en haut, comme depuis la recherche
+  if (iv === undefined && !e.target.closest('.badge') && e.target.closest('.nom-fr, .nom-lat')) afficheFiche(+e.target.closest('li').dataset.i);
 });
 
 function vivaiHTML(i) {
