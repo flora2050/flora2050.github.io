@@ -99,7 +99,7 @@ $('#climat').addEventListener('click', e => {
   const pts = [choix]; calqueAna.eachLayer(l => l.getLatLng && pts.push(l.getLatLng()));
   carte.fitBounds(L.latLngBounds(pts), { padding: [30, 30] });
 });
-$('#climat').addEventListener('input', e => { if (e.target.id === 'analogues') calcule(); });
+$('#climat').addEventListener('input', e => { if (['analogues', 'limite'].includes(e.target.id)) calcule(); });
 for (const id of ['#rayon', '#indigenes', '#vl', '#rares']) $(id).addEventListener('input', () => { dessine(); calcule(); });
 
 // --- données
@@ -107,7 +107,7 @@ const coin = (i, j) => [D.origine[0] + i * D.passo[0], D.origine[1] + j * D.pass
 fetch('dati/base.json').then(r => r.json()).then(d => {
   D = d; D.zones = new Map();
   D.region = new Map(d.copertura.map(([i, j, r]) => [`${i},${j}`, r]));
-  D.clim = new Map(d.copertura.filter(c => c[3]).map(([i, j, , v]) => [`${i},${j}`, { i, j, att: v.slice(0, 4), ssp370: v.slice(4, 8), ssp585: v.slice(8, 12) }]));
+  D.clim = new Map(d.copertura.filter(c => c[3]).map(([i, j, , v]) => [`${i},${j}`, { i, j, att: v.slice(0, 5), ssp370: v.slice(5, 10), ssp585: v.slice(10, 15) }]));
   $('#maj').textContent = `Données du ${d.creato}` + (d.doi ? `, GBIF doi:${d.doi}.` : '.');
   const [dl, dn] = d.passo;
   for (const [i, j] of d.copertura) { const [a, b] = coin(i, j); L.rectangle([[a, b], [a + dl, b + dn]], { weight: 0, fillOpacity: .07, fillColor: '#3d6b35', interactive: false }).addTo(carte); }
@@ -147,24 +147,36 @@ function dessine() {
 // --- pépinières : d'abord celles qui produisent l'espèce pour la région d'origine du site
 const vivaiLocaux = i => (D.vivai[i] || []).filter(v => !regionSite || v[2] === regionSite);
 
-// --- climat : [T max du mois le plus chaud, T min du mois le plus froid, pluie annuelle, pluie du trimestre le plus sec]
+// --- climat : [T max du mois le plus chaud, T min du mois le plus froid, pluie annuelle, pluie du trimestre le plus sec,
+//               bilan estival de Gaussen = pluie du trimestre le plus chaud − 6 × sa température moyenne (mm ; négatif = été sec)]
 const fmt = (x, u) => `${u === '°C' ? x.toFixed(1).replace('.', ',') : Math.round(x)} ${u}`;
-// l'espèce supporte-t-elle ce climat ? niche u.n = [T max supportée, T min supportée, trimestre sec minimal, pluie annuelle minimale]
+// l'espèce supporte-t-elle ce climat ? niche u.n = [T max supportée, T min supportée, trimestre sec minimal, pluie annuelle minimale,
+//   bilan estival minimal, puis le cœur de l'aire : T max 90e centile, bilan estival 10e, trimestre sec 10e]
 function tientClimat(i, f) {
   const n = D.usi[i]?.n; if (!n) return null;
-  return f[0] <= n[0] + 0.5 && f[1] >= n[1] - 0.5 && f[3] >= n[2] * 0.9 && f[2] >= n[3] * 0.9;
+  return f[0] <= n[0] + 0.5 && f[1] >= n[1] - 0.5 && f[3] >= n[2] * 0.9 && f[2] >= n[3] * 0.9 && f[4] >= n[4] - 10;
+}
+// hors du cœur de son aire : l'espèce tient encore, mais à la limite (raisons en clair)
+function limite(i, f) {
+  const n = D.usi[i]?.n; if (!f || !n || n.length < 8) return [];
+  const r = [];
+  if (f[0] > n[5]) r.push(`été plus chaud (${fmt(f[0], '°C')}) que dans 90 % de son aire`);
+  if (f[4] < n[6]) r.push(`été plus sec (bilan ${fmt(f[4], 'mm')}) que dans 90 % de son aire`);
+  if (f[3] < n[7]) r.push(`trimestre sec plus sec que dans 90 % de son aire`);
+  return r;
 }
 // sites analogues : mailles dont le climat d'aujourd'hui ressemble le plus au climat futur du site
 function analogues(f, z) {
-  const d = c => Math.hypot((c.att[0] - f[0]) / 1.5, (c.att[1] - f[1]) / 2, Math.log((c.att[2] + 1) / (f[2] + 1)) / 0.25, Math.log((c.att[3] + 1) / (f[3] + 1)) / 0.3);
+  const d = c => Math.hypot((c.att[0] - f[0]) / 1.5, (c.att[1] - f[1]) / 2, Math.log((c.att[2] + 1) / (f[2] + 1)) / 0.25, Math.log((c.att[3] + 1) / (f[3] + 1)) / 0.3, (c.att[4] - f[4]) / 25);
   return [...D.clim.values()].filter(c => Math.abs(c.i - z.i0) > z.r + 1 || Math.abs(c.j - z.j0) > z.r + 1)
     .map(c => ({ c, d: d(c) })).filter(x => x.d < 1.5).sort((a, b) => a.d - b.d).slice(0, 6);
 }
 let calqueAna = null;
 function climatHTML(cl, f, ana) {
-  const L4 = [['Été, max. du mois le plus chaud', 0, '°C'], ['Hiver, min. du mois le plus froid', 1, '°C'], ['Pluie annuelle', 2, 'mm'], ['Pluie du trimestre le plus sec', 3, 'mm']];
+  const L4 = [['Été, max. du mois le plus chaud', 0, '°C'], ['Hiver, min. du mois le plus froid', 1, '°C'], ['Pluie annuelle', 2, 'mm'], ['Pluie du trimestre le plus sec', 3, 'mm'], ['Bilan estival (Gaussen)', 4, 'mm']];
   let h = '<table>' + L4.map(([n, k, u]) => `<tr><td>${n}</td><td>${fmt(cl.att[k], u)}</td>${f ? `<td>→ <b>${fmt(f[k], u)}</b></td>` : ''}</tr>`).join('') + '</table>';
-  if (f) h += `<label class="case"><input type="checkbox" id="analogues" ${$('#analogues')?.checked === false ? '' : 'checked'}> Ajouter les plantes des sites analogues</label>`
+  if (f) h += `<label class="case"><input type="checkbox" id="limite" ${$('#limite')?.checked ? 'checked' : ''}> Masquer les espèces à la limite</label>`
+    + `<label class="case"><input type="checkbox" id="analogues" ${$('#analogues')?.checked === false ? '' : 'checked'}> Ajouter les plantes des sites analogues</label>`
     + `<p class="note">${ana.length ? `Le climat de 2050 ressemble au climat actuel de ${ana.length} maille${ana.length > 1 ? 's' : ''} (en violet, <a href="#" id="voir-ana">voir sur la carte</a>), à ${Math.round(Math.min(...ana.map(a => a.km)))}–${Math.round(Math.max(...ana.map(a => a.km)))} km.` : 'Aucune maille de France n\'a aujourd\'hui un climat assez proche.'}</p>`;
   return h;
 }
@@ -201,7 +213,8 @@ async function calcule() {
   for (const c of z.res) for (let k = 0; k < c.length; k += 2) obs.set(c[k], (obs.get(c[k]) || 0) + c[k + 1]);
   const ici = obs.size;
   for (const [k, n] of anaObs) if (!obs.has(k)) obs.set(k, -n);     // négatif = observée seulement dans les sites analogues
-  let aRisque = 0;
+  let aRisque = 0, nLim = 0;
+  const sansLim = f && $('#limite')?.checked;
   const actives = COND.filter(c => etat[c.k].on);
   const seulInd = $('#indigenes').checked, seulVL = $('#vl').checked, minObs = $('#rares').checked ? 3 : 1;
   const lignes = [];
@@ -212,6 +225,8 @@ async function calcule() {
     if (Math.abs(n) < minObs || (seulInd && !INDIGENE.has(s[3])) || (seulVL && !vivaiLocaux(i).length)) continue;
     if (usages.some(x => !x[2](s, u))) continue;
     if (f && !tientClimat(i, f)) { if (n > 0) aRisque++; continue; }
+    const lim = limite(i, f);
+    if (lim.length) { if (sansLim) continue; }
     let ecart = 0, ok = true;
     for (const c of actives) {
       const v = s[c.i];
@@ -221,12 +236,13 @@ async function calcule() {
     }
     if (!ok) continue;
     const accord = actives.length ? 1 - ecart / actives.length / TOL : 1;
-    lignes.push({ i, n, accord, rang: accord * 0.7 + Math.min(1, Math.log10(Math.abs(n)) / 3) * 0.3 - (n < 0 ? 0.1 : 0) });
+    if (lim.length) nLim++;
+    lignes.push({ i, n, accord, lim, rang: accord * 0.7 + Math.min(1, Math.log10(Math.abs(n)) / 3) * 0.3 - (n < 0 ? 0.1 : 0) - (lim.length ? 0.15 : 0) });     // en 2050, les espèces solides d'abord
   }
   lignes.sort((a, b) => b.rang - a.rang);
   const nVL = lignes.filter(l => vivaiLocaux(l.i).length).length, nAna = lignes.filter(l => l.n < 0).length;
   $('#resume').innerHTML = `<b>${lignes.length}</b> espèces adaptées sur ${ici} observées dans la zone (${z.res.length} maille${z.res.length > 1 ? 's' : ''})`
-    + (f ? ` · climat <b>${PERIODES[periode]}</b> : ${aRisque} espèces d'ici écartées (hors de leur climat connu)${nAna ? `, ${nAna} venues des sites analogues` : ''}` : '')
+    + (f ? ` · climat <b>${PERIODES[periode]}</b> : ${aRisque} espèces d'ici écartées (hors de leur climat connu)${nLim ? `, <b>${nLim}</b> à la limite` : ''}${nAna ? `, ${nAna} venues des sites analogues` : ''}` : '')
     + (regionSite ? ` · région d'origine <b>${regionSite}</b> · <b>${nVL}</b> disponibles en Végétal local de cette origine` : '');
   const ville = usages.some(x => ['alignement', 'ville', 'recent'].includes(x[0]));
   $('#note-usages').hidden = !(ville && seulInd);
@@ -234,7 +250,7 @@ async function calcule() {
   $('#liste').innerHTML = lignes.slice(0, 300).map(ligneHTML).join('') + (lignes.length > 300 ? '<li class="meta">… affinez les filtres pour voir la suite.</li>' : '');
 }
 
-function ligneHTML({ i, n, accord }) {
+function ligneHTML({ i, n, accord, lim = [] }) {
   const s = D.specie[i], loc = vivaiLocaux(i), tous = D.vivai[i] || [];
   const st = s[3], badge = st === 'J' ? '<span class="badge inv">envahissante</span>' : INDIGENE.has(st) ? '' : `<span class="badge intro">${STATUT[st] || st}</span>`;
   const jauges = COND.map(c => `<span class="jauge" title="${c.nom}">${c.nom.split(' ')[0]}<i>${s[c.i] >= 0 ? `<b style="left:calc(${s[c.i]}% - 1px)"></b>` : ''}</i></span>`).join('');
@@ -250,6 +266,7 @@ function ligneHTML({ i, n, accord }) {
   else if (u.c?.[0] >= 2) us.push(`<span class="badge ville" title="Arbres plantés : ${tip(0)}">arbre de ville</span>`);
   if (usagesActifs.has('recent') && u.c?.[3]) us.push(`<span class="badge ville" title="Plantations récentes">récent : ${villesDe(u, 2).slice(0, 3).map(([v]) => v).join(', ')}</span>`);
   if (u.a === 2) us.push('<span class="badge pollen" title="potentiel allergisant fort (RNSA)">pollen allergisant</span>');
+  if (lim.length) us.push(`<span class="badge limite" title="${lim.join(' ; ')}">à la limite</span>`);
   if (n < 0) us.push('<span class="badge ana" title="observée dans les sites au climat analogue, pas encore autour du site">site analogue</span>');
   return `<li data-i="${i}"><div class="ligne">${photo}<div>
       <div class="nom-fr">${s[1] || s[0]}${badge}${vl}${us.join('')}</div>
@@ -325,7 +342,7 @@ async function afficheFiche(i) {
   const port = [NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(' · ');
   const u = D.usi[i] || {}, ALL = ['faible', 'modéré', 'fort'];
   const plus = [
-    u.n ? `<div><b>Climat supporté</b> (France et Italie) : été jusqu'à ${fmt(u.n[0], '°C')}, hiver jusqu'à ${fmt(u.n[1], '°C')}, trimestre sec dès ${fmt(u.n[2], 'mm')}</div>` : '',
+    u.n ? `<div><b>Climat supporté</b> (France et Italie) : été jusqu'à ${fmt(u.n[0], '°C')}, hiver jusqu'à ${fmt(u.n[1], '°C')}, trimestre sec dès ${fmt(u.n[2], 'mm')}, bilan estival dès ${fmt(u.n[4], 'mm')}${u.n.length > 5 ? ` (le plus souvent : été ≤ ${fmt(u.n[5], '°C')}, bilan ≥ ${fmt(u.n[6], 'mm')})` : ''}</div>` : '',
     u.v ? `<div><b>En ville</b> (inventaires open data) :<table class="villes"><tr><th></th><th>arbres</th><th>alignement</th><th>récents</th></tr>`
       + VILLES.map(([v, def], j) => u.v[j][0] ? `<tr><td>${v}</td><td>${u.v[j][0]}</td><td>${SANS_ALIGN.has(v) ? '–' : u.v[j][1]}</td><td title="${def || 'pas de date de plantation'}">${def ? u.v[j][2] : '–'}</td></tr>` : '').join('')
       + `</table><small>Récents : ${VILLES.filter(x => x[1]).map(([v, d]) => `${v} ${d}`).join(' ; ')}. – = donnée absente.</small></div>` : '',
@@ -361,7 +378,7 @@ function basculePalette(i) {
   const s = D.specie[i], k = palette.findIndex(p => p.lat === s[0]);
   if (k >= 0) palette.splice(k, 1);
   else palette.push({ lat: s[0], fr: s[1], fam: s[2], port: [NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(', '), statut: STATUT[s[3]] || s[3], eive: COND.map(c => s[c.i] >= 0 ? s[c.i] / 10 : ''),
-                      origine: regionSite || '', clim: D.usi[i]?.n ? `${D.usi[i].n[0]} °C / ${D.usi[i].n[1]} °C / ${D.usi[i].n[2]} mm` : '',
+                      origine: regionSite || '', clim: D.usi[i]?.n ? `${D.usi[i].n[0]} °C / ${D.usi[i].n[1]} °C / ${D.usi[i].n[2]} mm / ${D.usi[i].n[4]} mm` : '',
                       ville: D.usi[i]?.c ? villesDe(D.usi[i], 0).map(([v, n]) => `${v} ${n}`).join(', ') : '', recent: D.usi[i]?.c ? villesDe(D.usi[i], 2).map(([v, n]) => `${v} ${n}`).join(', ') : '', pollen: D.usi[i]?.a !== undefined ? ['faible', 'modéré', 'fort'][D.usi[i].a] : '', vl: [...new Set(vivaiLocaux(i).map(x => (D.produttori[x[0]] || [''])[0]))].join(' / ') });
   localStorage.setItem('palette', JSON.stringify(palette)); rendPalette();
 }
@@ -376,7 +393,7 @@ $('#palette').addEventListener('click', e => {
 });
 $('#export').addEventListener('click', () => {
   const t = [['Nom latin', 'Nom français', 'Famille', 'Port, hauteur', 'Statut', ...COND.map(c => c.nom + ' (EIVE)'), 'Région d\'origine', 'Producteurs Végétal local (cette origine)',
-              'Climat supporté (été max / hiver min / trimestre sec)', 'Arbres plantés par ville', 'Plantations récentes par ville', 'Potentiel allergisant (RNSA)'],
+              'Climat supporté (été max / hiver min / trimestre sec / bilan estival)', 'Arbres plantés par ville', 'Plantations récentes par ville', 'Potentiel allergisant (RNSA)'],
              ...palette.map(p => [p.lat, p.fr, p.fam, p.port || '', p.statut, ...p.eive, p.origine || '', p.vl, p.clim || '', p.ville || '', p.recent || '', p.pollen || ''])];
   const csv = '﻿' + t.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'palette-vegetale.csv'; a.click();

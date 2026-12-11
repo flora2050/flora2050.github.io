@@ -99,3 +99,4 @@ table.villes { border-collapse: collapse; font-size: .8rem; margin: .2rem 0; }
 table.villes td, table.villes th { padding: .1rem .5rem; text-align: right; border-bottom: 1px solid #e4e0d6; font-weight: normal; }
 table.villes td:first-child { text-align: left; }
 table.villes th { color: #777; }
+.badge.limite { background: #fbe9c8; color: #8a5a00; }
