@@ -48,6 +48,24 @@ const carte = L.map('carte', { preferCanvas: true }).setView([46.6, 2.4], 5);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 17,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(carte);
 carte.on('click', e => { choix = e.latlng; majPeriode(); dessine(); calcule(); });
+// bouton « Me localiser » : le GPS du téléphone choisit le site (utile sur le terrain)
+const Ici = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+  const b = L.DomUtil.create('button', 'ici');
+  b.type = 'button'; b.title = 'Me localiser'; b.setAttribute('aria-label', 'Me localiser'); b.textContent = '◎';
+  L.DomEvent.disableClickPropagation(b);
+  b.onclick = () => {
+    if (!navigator.geolocation) return alert('La localisation n\'est pas disponible sur cet appareil.');
+    b.classList.add('attente');
+    navigator.geolocation.getCurrentPosition(p => {
+      b.classList.remove('attente');
+      choix = L.latLng(p.coords.latitude, p.coords.longitude);
+      carte.setView(choix, Math.max(carte.getZoom(), 10)); majPeriode(); dessine(); calcule();
+    }, err => { b.classList.remove('attente'); alert('Position indisponible : ' + err.message); },
+    { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+  };
+  return b;
+} });
+new Ici().addTo(carte);
 const h = location.hash.match(/^#(-?[\d.]+),(-?[\d.]+)/);           // lien partageable : …/#48.85,2.35
 if (h) { choix = L.latLng(+h[1], +h[2]); carte.setView(choix, 8); }
 

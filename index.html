@@ -6,6 +6,12 @@
 <title>Flora2050 — palette végétale pour le climat qui vient</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3d6b35">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Flora2050">
+<meta name="mobile-web-app-capable" content="yes">
 </head>
 <body>
 <header>
@@ -84,6 +90,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="app.js"></script>
 <script>// adresse assemblée dans le navigateur : absente du texte de la page, moins exposée au spam
-for (const e of document.querySelectorAll('.courriel')) { const a = `${e.dataset.u}@${e.dataset.d}`; e.innerHTML = `<a href="mailto:${a}">${a}</a>`; }</script>
+for (const e of document.querySelectorAll('.courriel')) { const a = `${e.dataset.u}@${e.dataset.d}`; e.innerHTML = `<a href="mailto:${a}">${a}</a>`; }
+// application installable : garde la page et les zones consultées pour l'usage hors réseau
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

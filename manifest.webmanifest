@@ -1,0 +1,16 @@
+{
+  "name": "Flora2050 — palette végétale pour le climat qui vient",
+  "short_name": "Flora2050",
+  "description": "Les plantes observées autour d'un site, triées selon ses conditions et le climat de 2050, avec les pépinières Végétal local.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f4ee",
+  "theme_color": "#3d6b35",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

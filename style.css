@@ -110,3 +110,28 @@ table.villes th { color: #777; }
 #liste .nom-fr:hover, #liste .nom-lat:hover { color: var(--vert); text-decoration: underline; text-decoration-color: var(--trait); }
 #liste .nom-fr .badge { text-decoration: none; }
 footer .auteur { margin-top: .6rem; font-size: .9rem; }
+
+/* application sur téléphone */
+.leaflet-control button.ici, button.ici { width: 34px; height: 34px; padding: 0; font-size: 1.25rem; line-height: 1; background: #fff;
+  border: 2px solid rgba(0,0,0,.2); border-radius: 4px; color: var(--vert); background-clip: padding-box; }
+button.ici.attente { animation: clignote 1s infinite; }
+@keyframes clignote { 50% { opacity: .35; } }
+@media (max-width: 600px) {
+  header { padding: .7rem .8rem .3rem; padding-top: max(.7rem, env(safe-area-inset-top)); }
+  header p { font-size: .9rem; }
+  main { padding: .4rem .5rem 1rem; gap: .6rem; grid-template-columns: minmax(0, 1fr); }
+  main > * { min-width: 0; }
+  .climat td:not(:first-child) { white-space: normal; }
+  section, aside { padding: .8rem; }
+  #carte { height: 48vh; }
+  .puce { font-size: .9rem; padding: .4rem .75rem; }
+  #periodes .puce, #usages .puce { font-size: .88rem; }
+  button { padding: .4rem .8rem; }
+  .case { margin: .55rem 0; }
+  .case input { width: 1.2rem; height: 1.2rem; }
+  select { padding: .5rem; }
+  .ligne { grid-template-columns: 64px 1fr auto; }
+  .photo, .photo img { width: 64px; } .photo img, .photo.vide { height: 64px; }
+  .fiche-tete { grid-template-columns: 1fr; }
+  footer { padding: 0 .8rem 1.5rem; padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
+}
