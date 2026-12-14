@@ -30,6 +30,13 @@ const usagesActifs = new Set();
 // inventaires (même ordre que script/usi.py) ; « récent » selon la ville : null = pas de donnée
 const VILLES = [['Paris', 'arbres « jeunes »'], ['Bordeaux', 'plantés depuis 2015'], ['Rennes', null],
                 ['Toulouse', 'stade « jeune »'], ['Nantes', 'moins de 20 ans'], ['Strasbourg', null]];
+// schede RHS (Royal Horticultural Society), aggiunte a mano: nome GBIF → id della pagina rhs.org.uk/plants/ID
+const RHS = { 'Celtis australis': '28947/celtis-australis', 'Gleditsia triacanthos': '33602/gleditsia-triacanthos',
+  'Koelreuteria paniculata': '9772/koelreuteria-paniculata', 'Styphnolobium japonicum': '231724/styphnolobium-japonicum',
+  'Zelkova serrata': '19206/zelkova-serrata', 'Zelkova carpinifolia': '79372/zelkova-carpinifolia', 'Tilia tomentosa': '18245/tilia-tomentosa',
+  'Carpinus ostrya': '12012/ostrya-carpinifolia', 'Ostrya carpinifolia': '12012/ostrya-carpinifolia', 'Quercus cerris': '14246/quercus-cerris',
+  'Quercus frainetto': '14253/quercus-frainetto', 'Fraxinus ornus': '7316/fraxinus-ornus' };
+const lienRHS = s => RHS[s[0]] ? ` · <a href="https://www.rhs.org.uk/plants/${RHS[s[0]]}/details" target="_blank" rel="noopener">fiche RHS</a>` : '';
 const SANS_ALIGN = new Set(['Toulouse', 'Nantes', 'Strasbourg']);    // inventaires sans la mention alignement
 const villesDe = (u, k) => (u?.v || []).map((x, j) => [VILLES[j][0], x[k]]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
 const PERIODES = { att: 'aujourd\'hui (1981–2010)', ssp370: '2041–2070, réchauffement modéré (SSP3-7.0)', ssp585: '2041–2070, réchauffement fort (SSP5-8.5)' };
@@ -237,22 +244,26 @@ async function calcule() {
   const seulInd = $('#indigenes').checked, seulVL = $('#vl').checked, minObs = $('#rares').checked ? 3 : 1;
   const lignes = [];
   const usages = USAGES.filter(u => usagesActifs.has(u[0]));
+  const pool = [];                                                   // réserve des cartes : tous ports, toute lumière
   for (const [i, n] of obs) {
     const s = D.specie[i], u = D.usi[i];
-    if (portsActifs.size && !portsActifs.has(s[10])) continue;
+    const portOK = !portsActifs.size || portsActifs.has(s[10]);
     if (Math.abs(n) < minObs || (seulInd && !INDIGENE.has(s[3])) || (seulVL && !vivaiLocaux(i).length)) continue;
     if (usages.some(x => !x[2](s, u))) continue;
-    if (f && !tientClimat(i, f)) { if (n > 0) aRisque++; continue; }
+    if (f && !tientClimat(i, f)) { if (n > 0 && portOK) aRisque++; continue; }
     const lim = limite(i, f);
     if (lim.length) { if (sansLim) continue; }
-    let ecart = 0, ok = true;
+    let ecart = 0, ok = true, lumiereOK = true;
     for (const c of actives) {
       const v = s[c.i];
       const d = v < 0 ? 1.5 : Math.abs(v / 10 - etat[c.k].v);     // valeur inconnue : pénalité modérée
+      if (c.k === 'L' && d > TOL) { lumiereOK = false; continue; }  // les cartes choisissent leur propre lumière
       if (d > TOL) { ok = false; break; }
       ecart += d;
     }
     if (!ok) continue;
+    pool.push({ i, n, lim });
+    if (!lumiereOK || !portOK) continue;
     const accord = actives.length ? 1 - ecart / actives.length / TOL : 1;
     if (lim.length) nLim++;
     lignes.push({ i, n, accord, lim, rang: accord * 0.7 + Math.min(1, Math.log10(Math.abs(n)) / 3) * 0.3 - (n < 0 ? 0.1 : 0) - (lim.length ? 0.15 : 0) });     // en 2050, les espèces solides d'abord
@@ -266,7 +277,124 @@ async function calcule() {
   $('#note-usages').hidden = !(ville && seulInd);
   $('#note-usages').textContent = 'Beaucoup d\'arbres de ville sont introduits (sophora, micocoulier, platane…) : décochez « Espèces indigènes seulement » pour les voir.';
   $('#liste').innerHTML = lignes.slice(0, 300).map(ligneHTML).join('') + (lignes.length > 300 ? '<li class="meta">… affinez les filtres pour voir la suite.</li>' : '');
+  reserveCartes = pool;
+  if (vue === 'cartes') rendCartes();
 }
+
+// --- cartes de plantation : des communautés de 7 à 9 plantes qui poussent ensemble
+// Rôles d'après Rainer & West (Planting in a Post-Wild World) ; milieux d'après Hansen & Stahl (Lebensbereiche) ;
+// affinité = coefficient phi de co-présence dans les mailles GBIF (script/sinergie.py), comme en phytosociologie.
+let vue = 'liste', reserveCartes = [], ordreCartes = 'role';
+const ROLES = [
+  ['charpente', 'Charpente', 'arbres : la structure et l\'ombre'],
+  ['arbustes', 'Arbustes', 'la structure intermédiaire, la lisière'],
+  ['theme', 'Thème saisonnier', 'les vivaces et graminées qui font l\'image de la saison'],
+  ['couvre', 'Couvre-sol', 'les plantes basses qui ferment le sol (environ la moitié des surfaces)'],
+  ['ponctuation', 'Ponctuation', 'bulbes et annuelles qui comblent les vides'],
+];
+const MILIEUX = [   // lumière EIVE (0–10) et nombre de plantes par rôle
+  { k: 'ouvert', nom: 'Milieu ouvert', desc: 'prairie, friche fleurie, massif au soleil', L: [6.5, 10], q: { charpente: 0, arbustes: 1, theme: 3, couvre: 2, ponctuation: 1 } },
+  { k: 'lisiere', nom: 'Lisière', desc: 'bord de bois, haie, mi-ombre', L: [4.5, 7.5], q: { charpente: 1, arbustes: 2, theme: 2, couvre: 2, ponctuation: 1 } },
+  { k: 'bois', nom: 'Sous-bois', desc: 'ombre des arbres, forêt urbaine', L: [0, 5], q: { charpente: 1, arbustes: 1, theme: 2, couvre: 2, ponctuation: 1 } },
+];
+function role(s) {
+  const p = s[10], h = s[11];
+  if (p === 'arbre') return 'charpente';
+  if (p === 'arbuste' || (p === 'grimpante' && h >= 15)) return 'arbustes';     // pas les petites lianes (liseron)
+  if (p === 'bulbeuse' || p === 'annuelle') return 'ponctuation';
+  if (['vivace', 'graminoide', 'fougere', 'sous-arbrisseau'].includes(p)) return h > 0 && h <= 4 ? 'couvre' : 'theme';
+  return null;
+}
+async function sinergies() {
+  if (!D.sin) D.sin = fetch('dati/sinergie.json').then(r => r.json()).then(d => {
+    const m = new Map();
+    for (const [i, l] of Object.entries(d.legami)) { const x = new Map(); for (let k = 0; k < l.length; k += 2) x.set(l[k], l[k + 1] / 100); m.set(+i, x); }
+    return m;
+  }).catch(() => new Map());
+  return D.sin;
+}
+const phi = (S, a, b) => S.get(a)?.get(b) ?? S.get(b)?.get(a) ?? 0;
+const genre = i => D.specie[i][0].split(' ')[0];
+// genres frappés par un pathogène majeur en France : déconseillés en charpente, signalés dans la carte
+const SANITAIRE = { Fraxinus: 'chalarose du frêne', Ulmus: 'graphiose de l\'orme', Buxus: 'pyrale du buis', Platanus: 'chancre coloré', Aesculus: 'mineuse du marronnier' };
+// une carte : la graine (la plante la mieux adaptée de son rôle), puis à chaque place la plante la plus liée au groupe
+function composeCarte(S, cand, mil, graine) {
+  const choisis = [graine], genres = new Set([genre(graine.i)]);
+  for (const [r] of ROLES) {
+    let reste = mil.q[r] - choisis.filter(c => c.role === r).length;
+    while (reste-- > 0) {
+      let mieux = null, note = -1;
+      for (const c of cand) {
+        if (c.role !== r || genres.has(genre(c.i))) continue;
+        const lien = choisis.reduce((t, x) => t + phi(S, c.i, x.i), 0) / choisis.length;
+        const v = lien + 0.04 * Math.log10(Math.abs(c.n) + 1) + (c.vl ? 0.08 : 0) - (SANITAIRE[genre(c.i)] ? 0.2 : 0);   // à lien égal : produite en Végétal local, puis la plus présente ici
+        if (v > note) { note = v; mieux = c; }
+      }
+      if (!mieux) break;
+      choisis.push(mieux); genres.add(genre(mieux.i));
+    }
+  }
+  let t = 0, k = 0;
+  for (let a = 0; a < choisis.length; a++) for (let b = a + 1; b < choisis.length; b++) { t += phi(S, choisis[a].i, choisis[b].i); k++; }
+  return { mil, membres: choisis, cohesion: k ? t / k : 0 };
+}
+async function rendCartes() {
+  const el = $('#cartes');
+  if (!choix || !reserveCartes.length) { el.innerHTML = '<p class="note">Choisissez un site sur la carte.</p>'; return; }
+  el.innerHTML = '<p class="note">Composition des cartes…</p>';
+  const S = await sinergies();
+  const cartes = [];
+  for (const mil of MILIEUX) {
+    const cand = reserveCartes.map(x => ({ ...x, role: role(D.specie[x.i]), L: D.specie[x.i][7] / 10 }))
+      .filter(x => x.role && x.L >= mil.L[0] && x.L <= mil.L[1] && D.specie[x.i][5] < 75)   // sans les nitrophiles (adventices, friches à orties)
+      .map(x => ({ ...x, vl: (D.vivai[x.i] || []).length > 0 }))
+      .filter(x => x.vl || D.specie[x.i][10] !== 'annuelle');                    // annuelles : seulement celles qu'on peut semer (Végétal local)
+    const premier = ROLES.find(([r]) => mil.q[r] > 0 && cand.some(c => c.role === r))?.[0];
+    const graines = cand.filter(c => c.role === premier && S.has(c.i) && !SANITAIRE[genre(c.i)]).sort((a, b) => b.vl - a.vl || b.n - a.n).slice(0, 2);
+    for (const g of graines) cartes.push(composeCarte(S, cand, mil, g));
+  }
+  if (ordreCartes === 'cohesion') cartes.sort((a, b) => b.cohesion - a.cohesion);
+  el.innerHTML = `<div class="cartes-tete"><p class="note">Pour chaque milieu, deux communautés de plantes adaptées au site (conditions, climat, filtres) qui
+      <b>poussent ensemble</b> dans la nature : chaque plante est choisie pour sa co-présence avec les autres dans les mailles d'observation.
+      Les filtres « Port » et « Lumière » sont remplacés par les rôles et les milieux.</p>
+    <label>Présenter <select id="ordre-cartes"><option value="role">par rôle</option><option value="hauteur">par hauteur</option><option value="cohesion">les plus cohérentes d'abord</option></select></label></div>`
+    + (cartes.length ? cartes.map(carteHTML).join('') : '<p class="note">Pas assez d\'espèces pour composer des cartes : élargissez le rayon ou les filtres.</p>');
+  $('#ordre-cartes').value = ordreCartes;
+}
+function profilSVG(membres) {   // coupe : une barre par plante, hauteur sur échelle logarithmique (10 cm → 30 m)
+  const hs = membres.map(m => D.specie[m.i][11]), W = 22, H = 70, y = dm => dm > 0 ? H * Math.min(1, Math.log10(dm) / Math.log10(300)) : 4;
+  return `<svg class="profil" viewBox="0 0 ${membres.length * W} ${H + 2}" role="img" aria-label="Profil des hauteurs">${hs.map((h, k) =>
+    `<rect x="${k * W + 3}" y="${H - y(h) + 1}" width="${W - 6}" height="${y(h)}" rx="2" class="r-${membres[k].role}"><title>${D.specie[membres[k].i][0]} · ${hauteur(h) || 'hauteur inconnue'}</title></rect>`).join('')}</svg>`;
+}
+function carteHTML(c, k) {
+  let m = [...c.membres];
+  if (ordreCartes === 'hauteur') m.sort((a, b) => D.specie[b.i][11] - D.specie[a.i][11]);
+  else m.sort((a, b) => ROLES.findIndex(r => r[0] === a.role) - ROLES.findIndex(r => r[0] === b.role));
+  const vl = m.filter(x => vivaiLocaux(x.i).length).length;
+  const lignes = m.map(x => {
+    const s = D.specie[x.i], ph = D.foto[x.i], nom = ROLES.find(r => r[0] === x.role);
+    return `<li><span class="pastille r-${x.role}" title="${nom[2]}"></span>${ph ? `<img loading="lazy" src="${vignette(ph[0])}" alt="">` : '<span class="img-vide"></span>'}
+      <span><b>${s[1] || s[0]}</b> <i>${s[0]}</i><br><small>${nom[1]}${s[11] > 0 ? ' · ' + hauteur(s[11]) : ''}${SANITAIRE[genre(x.i)] ? ` · <span class="alerte">⚠ ${SANITAIRE[genre(x.i)]}</span>` : ''}${vivaiLocaux(x.i).length ? ' · Végétal local' : ''}${x.n < 0 ? ' · site analogue' : ''}</small></span></li>`;
+  }).join('');
+  return `<article class="carte-pl"><header><h3>${c.mil.nom}</h3><span class="note">${c.mil.desc}</span>
+      <span class="cohesion" title="affinité moyenne entre les plantes (phi de co-présence, 0 = indépendantes)">cohésion ${c.cohesion.toFixed(2).replace('.', ',')}</span></header>
+    ${profilSVG(m)}<ul>${lignes}</ul>
+    <footer><span class="note">${m.length} plantes · ${vl} en Végétal local</span>
+      <button data-carte="${k}" data-membres="${m.map(x => x.i).join(',')}">+ toute la carte à la palette</button></footer></article>`;
+}
+$('#onglets').addEventListener('click', e => {
+  const v = e.target.dataset.vue; if (!v) return;
+  vue = v;
+  for (const b of $('#onglets').children) b.classList.toggle('on', b.dataset.vue === vue);
+  $('#liste').hidden = vue !== 'liste'; $('#cartes').hidden = vue !== 'cartes';
+  if (vue === 'cartes') rendCartes();
+});
+$('#cartes').addEventListener('change', e => { if (e.target.id === 'ordre-cartes') { ordreCartes = e.target.value; rendCartes(); } });
+$('#cartes').addEventListener('click', e => {
+  const l = e.target.dataset.membres; if (!l) return;
+  for (const i of l.split(',').map(Number)) if (!dansPalette(D.specie[i][0])) basculePalette(i);
+  e.target.textContent = '✓ ajoutée à la palette';
+});
 
 function ligneHTML({ i, n, accord, lim = [] }) {
   const s = D.specie[i], loc = vivaiLocaux(i), tous = D.vivai[i] || [];
@@ -291,7 +419,7 @@ function ligneHTML({ i, n, accord, lim = [] }) {
       <div class="nom-lat">${s[0]} — ${s[2]}</div>
       ${port ? `<div class="port">${port}</div>` : ''}
       <div class="jauges">${jauges}</div>
-      <div class="meta">${n > 0 ? `${n} observation${n > 1 ? 's' : ''} dans la zone` : `${-n} observation${n < -1 ? 's' : ''} dans les sites analogues`} · <a href="https://inpn.mnhn.fr/espece/cd_nom/${s[9]}" target="_blank" rel="noopener">fiche INPN</a></div>
+      <div class="meta">${n > 0 ? `${n} observation${n > 1 ? 's' : ''} dans la zone` : `${-n} observation${n < -1 ? 's' : ''} dans les sites analogues`} · <a href="https://inpn.mnhn.fr/espece/cd_nom/${s[9]}" target="_blank" rel="noopener">fiche INPN</a>${lienRHS(s)}</div>
     </div><div><div class="score">${Math.round(accord * 100)} %</div>
       <button class="ajout" data-ajout="${i}">${dansPalette(s[0]) ? '✓' : '+ palette'}</button></div></div></li>`;
 }
@@ -377,7 +505,7 @@ async function afficheFiche(i) {
         ${port ? `<div class="port">${port}</div>` : ''}
         <div class="meta">${STATUT[s[3]] || s[3]} en France · ${total ? `${total} observations dans ${nb} maille${nb > 1 ? 's' : ''} (en orange sur la carte)` : 'pas d\'observation dans la zone couverte'}</div>
         <div class="fiche-cond">${cond}${plus}</div>
-        <div class="meta"><a href="https://inpn.mnhn.fr/espece/cd_nom/${s[9]}" target="_blank" rel="noopener">fiche INPN</a>
+        <div class="meta"><a href="https://inpn.mnhn.fr/espece/cd_nom/${s[9]}" target="_blank" rel="noopener">fiche INPN</a>${lienRHS(s)}
           ${ph ? ` · photo ${ph[1] || ''} (${ph[2]})` : ''}</div>
         <button class="ajout" data-ajout="${i}">${dansPalette(s[0]) ? '✓ dans la palette' : '+ palette'}</button>
       </div>
