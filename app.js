@@ -463,48 +463,57 @@ function vivaiHTML(i) {
 // --- recherche d'une plante : indépendante du site et des filtres
 const sansAccent = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 let presence = null;
-$('#cherche-plante').addEventListener('input', e => {
-  const q = sansAccent(e.target.value.trim()), ul = $('#suggestions');
-  if (q.length < 2 || !D) { ul.hidden = true; return; }
+function plantesTrouvees(q) {                                       // q sans accents, minuscules
+  if (!D) return [];
   if (!D.recherche) D.recherche = D.specie.map(s => sansAccent(s[0] + ' | ' + s[1]));
   const res = [];
   D.recherche.forEach((t, i) => { const k = t.indexOf(q); if (k >= 0) res.push([k === 0 || t[k - 1] === ' ' ? 0 : 1, D.specie[i][1] ? 0 : 1, i]); });
   res.sort((a, b) => a[0] - b[0] || a[1] - b[1] || D.specie[a[2]][0].localeCompare(D.specie[b[2]][0]));
-  ul.innerHTML = res.slice(0, 12).map(([, , i]) => `<li data-fiche="${i}"><b>${D.specie[i][1] || D.specie[i][0]}</b> <i>${D.specie[i][0]}</i></li>`).join('') || '<li class="meta">Aucune plante trouvée</li>';
-  ul.hidden = false;
-});
-$('#suggestions').addEventListener('click', e => {
-  const li = e.target.closest('[data-fiche]'); if (!li) return;
-  $('#suggestions').hidden = true; $('#cherche-plante').value = ''; afficheFiche(+li.dataset.fiche);
-});
-document.addEventListener('click', e => { if (!e.target.closest('.recherche')) { $('#suggestions').hidden = true; $('#lieux').hidden = true; } });
+  return res.map(r => r[2]);
+}
+document.addEventListener('click', e => { if (!e.target.closest('.recherche')) $('#lieux').hidden = true; });
 
-// --- recherche d'une adresse (étape 1) : Base Adresse Nationale, France entière
+// --- une seule recherche (étape 1) : des lieux (Base Adresse Nationale, France entière) et des plantes
 let attenteLieu = null, tourLieu = 0;
+const echappe = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function rendRecherche(lieux, plantes, q) {                          // lieux : null = en cours, [] = rien
+  const ul = $('#lieux');
+  const L1 = lieux === null ? '<li class="meta">Recherche des lieux…</li>' : typeof lieux === 'string' ? `<li class="meta">${lieux}</li>`
+    : lieux.map(f => { const [lng, lat] = f.geometry.coordinates, pr = f.properties;
+        return `<li data-lat="${lat}" data-lng="${lng}"><b>${echappe(pr.name)}</b> <i>${echappe(pr.type === 'municipality' ? pr.context : pr.postcode + ' ' + pr.city)}</i></li>`; }).join('');
+  const P1 = plantes.slice(0, 6).map(i => `<li data-fiche="${i}"><b>${D.specie[i][1] || D.specie[i][0]}</b> <i>${D.specie[i][0]}</i></li>`).join('');
+  // plantes d'abord si le texte est le début d'un nom de plante, sauf s'il désigne une commune (« Paris » est aussi un genre)
+  const commune = Array.isArray(lieux) && lieux.some(f => f.properties.type === 'municipality' && f.properties.score > 0.7);
+  const nomPlante = plantes.length && D.recherche[plantes[0]].split(' | ').some(t => t.startsWith(q));
+  const gL = L1 ? `<li class="groupe">Lieux</li>${L1}` : '', gP = P1 ? `<li class="groupe">Plantes · fiche et répartition</li>${P1}` : '';
+  ul.innerHTML = (nomPlante && !commune ? gP + gL : gL + gP) || '<li class="meta">Aucun lieu ni plante trouvés</li>';
+  ul.hidden = false;
+}
 $('#cherche-lieu').addEventListener('input', e => {
   clearTimeout(attenteLieu);
-  const q = e.target.value.trim(), ul = $('#lieux');
-  if (q.length < 3) { ul.hidden = true; return; }
+  const brut = e.target.value.trim(), q = sansAccent(brut), ul = $('#lieux');
+  if (brut.length < 2) { ul.hidden = true; return; }
+  const plantes = plantesTrouvees(q);
+  const moi = ++tourLieu;
+  if (brut.length < 3) { rendRecherche([], plantes, q); return; }
+  rendRecherche(null, plantes, q);
   attenteLieu = setTimeout(async () => {
-    const moi = ++tourLieu;
+    let lieux;
     try {
-      const r = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=6`);
-      const d = await r.json();
-      if (moi !== tourLieu) return;
-      const echappe = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-      ul.innerHTML = d.features.map(f => { const [lng, lat] = f.geometry.coordinates, pr = f.properties;
-        return `<li data-lat="${lat}" data-lng="${lng}"><b>${echappe(pr.name)}</b> <i>${echappe(pr.type === 'municipality' ? pr.context : pr.postcode + ' ' + pr.city)}</i></li>`; }).join('')
-        || '<li class="meta">Aucun lieu trouvé</li>';
-    } catch { if (moi === tourLieu) ul.innerHTML = '<li class="meta">Recherche d\'adresse indisponible (hors ligne ?) : cliquez sur la carte.</li>'; }
-    ul.hidden = false;
+      const r = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(brut)}&limit=5`);
+      lieux = (await r.json()).features || [];
+    } catch { lieux = 'Recherche d\'adresse indisponible (hors ligne ?) : cliquez sur la carte.'; }
+    if (moi === tourLieu) rendRecherche(lieux, plantes, q);
   }, 300);
 });
-$('#cherche-lieu').addEventListener('keydown', e => {             // Entrée : le premier lieu proposé
-  if (e.key === 'Enter') { const li = $('#lieux [data-lat]'); if (li && !$('#lieux').hidden) li.click(); }
+$('#cherche-lieu').addEventListener('keydown', e => {             // Entrée : la première proposition
+  if (e.key === 'Enter') { const li = $('#lieux [data-lat], #lieux [data-fiche]'); if (li && !$('#lieux').hidden) li.click(); }
 });
 $('#lieux').addEventListener('click', e => {
-  const li = e.target.closest('[data-lat]'); if (!li) return;
-  $('#lieux').hidden = true; $('#cherche-lieu').value = li.querySelector('b').textContent;
+  const li = e.target.closest('[data-lat], [data-fiche]'); if (!li) return;
+  $('#lieux').hidden = true;
+  if (li.dataset.fiche !== undefined) { $('#cherche-lieu').value = ''; afficheFiche(+li.dataset.fiche); return; }
+  $('#cherche-lieu').value = li.querySelector('b').textContent;
   choisitSite([+li.dataset.lat, +li.dataset.lng], 11);
 });
 
