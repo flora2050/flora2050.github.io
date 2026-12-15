@@ -54,7 +54,13 @@ const $ = s => document.querySelector(s);
 const carte = L.map('carte', { preferCanvas: true }).setView([46.6, 2.4], 5);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 17,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(carte);
-carte.on('click', e => { choix = e.latlng; majPeriode(); dessine(); calcule(); });
+// choix du site (étape 1) : clic sur la carte, bouton ◎ ou adresse
+function choisitSite(p, zoom) {
+  choix = L.latLng(p);
+  if (zoom) carte.setView(choix, Math.max(carte.getZoom(), zoom));
+  majPeriode(); dessine(); calcule(); majPassi();
+}
+carte.on('click', e => choisitSite(e.latlng));
 // bouton « Me localiser » : le GPS du téléphone choisit le site (utile sur le terrain)
 const Ici = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
   const b = L.DomUtil.create('button', 'ici');
@@ -65,8 +71,7 @@ const Ici = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
     b.classList.add('attente');
     navigator.geolocation.getCurrentPosition(p => {
       b.classList.remove('attente');
-      choix = L.latLng(p.coords.latitude, p.coords.longitude);
-      carte.setView(choix, Math.max(carte.getZoom(), 10)); majPeriode(); dessine(); calcule();
+      choisitSite([p.coords.latitude, p.coords.longitude], 10);
     }, err => { b.classList.remove('attente'); alert('Position indisponible : ' + err.message); },
     { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
   };
@@ -472,7 +477,48 @@ $('#suggestions').addEventListener('click', e => {
   const li = e.target.closest('[data-fiche]'); if (!li) return;
   $('#suggestions').hidden = true; $('#cherche-plante').value = ''; afficheFiche(+li.dataset.fiche);
 });
-document.addEventListener('click', e => { if (!e.target.closest('.recherche')) $('#suggestions').hidden = true; });
+document.addEventListener('click', e => { if (!e.target.closest('.recherche')) { $('#suggestions').hidden = true; $('#lieux').hidden = true; } });
+
+// --- recherche d'une adresse (étape 1) : Base Adresse Nationale, France entière
+let attenteLieu = null, tourLieu = 0;
+$('#cherche-lieu').addEventListener('input', e => {
+  clearTimeout(attenteLieu);
+  const q = e.target.value.trim(), ul = $('#lieux');
+  if (q.length < 3) { ul.hidden = true; return; }
+  attenteLieu = setTimeout(async () => {
+    const moi = ++tourLieu;
+    try {
+      const r = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=6`);
+      const d = await r.json();
+      if (moi !== tourLieu) return;
+      const echappe = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      ul.innerHTML = d.features.map(f => { const [lng, lat] = f.geometry.coordinates, pr = f.properties;
+        return `<li data-lat="${lat}" data-lng="${lng}"><b>${echappe(pr.name)}</b> <i>${echappe(pr.type === 'municipality' ? pr.context : pr.postcode + ' ' + pr.city)}</i></li>`; }).join('')
+        || '<li class="meta">Aucun lieu trouvé</li>';
+    } catch { if (moi === tourLieu) ul.innerHTML = '<li class="meta">Recherche d\'adresse indisponible (hors ligne ?) : cliquez sur la carte.</li>'; }
+    ul.hidden = false;
+  }, 300);
+});
+$('#cherche-lieu').addEventListener('keydown', e => {             // Entrée : le premier lieu proposé
+  if (e.key === 'Enter') { const li = $('#lieux [data-lat]'); if (li && !$('#lieux').hidden) li.click(); }
+});
+$('#lieux').addEventListener('click', e => {
+  const li = e.target.closest('[data-lat]'); if (!li) return;
+  $('#lieux').hidden = true; $('#cherche-lieu').value = li.querySelector('b').textContent;
+  choisitSite([+li.dataset.lat, +li.dataset.lng], 11);
+});
+
+// --- les 4 étapes : ✓ quand l'étape est faite ; 2 et 3 atténuées tant qu'il n'y a pas de lieu
+let exporte = false;
+function majPassi() {
+  const fait = { 1: !!choix, 2: false, 3: palette.length > 0, 4: exporte && palette.length > 0 };
+  for (const k of [1, 2, 3, 4]) {
+    const h = $(`#passo-${k}`); if (!h) continue;
+    h.classList.toggle('fait', fait[k]);
+    h.querySelector('.num').textContent = fait[k] ? '✓' : k;
+  }
+  for (const id of ['#etape-2', '#etape-3']) $(id)?.classList.toggle('attenue', !choix);
+}
 
 async function afficheFiche(i) {
   const s = D.specie[i], ph = D.foto[i];
@@ -534,6 +580,8 @@ function rendPalette() {
   $('#nb-palette').textContent = palette.length ? `(${palette.length})` : '';
   $('#palette').innerHTML = palette.map((p, k) => `<li>${p.fr || p.lat} <span>${p.lat}</span> <button data-suppr="${k}" title="Retirer">×</button></li>`).join('');
   $('#export').disabled = !palette.length;
+  $('#palette-vide').hidden = palette.length > 0;
+  majPassi();
 }
 $('#palette').addEventListener('click', e => {
   const k = e.target.dataset.suppr; if (k === undefined) return;
@@ -544,5 +592,5 @@ $('#export').addEventListener('click', () => {
               'Climat supporté (été max / hiver min / trimestre sec / bilan estival)', 'Arbres plantés par ville', 'Plantations récentes par ville', 'Potentiel allergisant (RNSA)'],
              ...palette.map(p => [p.lat, p.fr, p.fam, p.port || '', p.statut, ...p.eive, p.origine || '', p.vl, p.clim || '', p.ville || '', p.recent || '', p.pollen || ''])];
   const csv = '﻿' + t.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'palette-vegetale.csv'; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); exporte = true; majPassi(); a.download = 'palette-vegetale.csv'; a.click();
 });

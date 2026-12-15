@@ -160,3 +160,25 @@ button.ici.attente { animation: clignote 1s infinite; }
 .r-couvre { fill: #8fae7e; background: #8fae7e; }
 .r-ponctuation { fill: #a0442a; background: #a0442a; }
 .carte-pl .alerte { color: #a0442a; }
+
+/* les 4 étapes */
+h3 { font-size: .92rem; margin: 1rem 0 .4rem; color: var(--texte); }
+h2.passo { display: flex; align-items: center; gap: .5rem; font-size: 1.1rem; margin: 0 0 .3rem; }
+#etape-2 h2.passo { margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid var(--trait); }
+.passo .num { display: inline-grid; place-items: center; flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  border: 2px solid var(--vert); color: var(--vert); background: #fff; font-size: .95rem; font-weight: 700; }
+.passo.fait .num { background: var(--vert); color: #fff; }
+.consigne { margin: 0 0 .6rem; }
+.etape { transition: opacity .3s; }
+.etape.attenue { opacity: .45; }
+.etape.attenue:hover, .etape.attenue:focus-within { opacity: .8; }
+.recherche.adresse { max-width: none; margin: 0 0 .6rem; z-index: 1050; }
+.recherche.adresse input { font-size: .95rem; padding: .45rem .7rem; }
+.suggestions { position: absolute; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 0; list-style: none;
+  background: #fff; border: 1px solid var(--trait); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.1); max-height: 50vh; overflow-y: auto; }
+.suggestions li { padding: .45rem .8rem; cursor: pointer; }
+.suggestions li:hover { background: var(--vert-clair); }
+.suggestions i { color: var(--doux); margin-left: .3rem; }
+#palette-col h3 { margin-top: .8rem; }
+/* l'étape 3 garde la mise en page en colonne : la liste remplit la hauteur */
+#etape-3 { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }

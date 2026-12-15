@@ -16,7 +16,7 @@
 <body>
 <header>
   <h1>Flora2050</h1>
-  <p>Cliquez sur la carte : les plantes observées autour du site, triées selon ses conditions, avec les pépinières <em>Végétal local</em> qui les produisent.</p>
+  <p>Trouvez les plantes adaptées à un site, aujourd'hui et en 2050, en 4 étapes. Les plantes viennent des observations autour du site, avec les pépinières <em>Végétal local</em> qui les produisent.</p>
   <div class="recherche">
     <input type="search" id="cherche-plante" placeholder="Chercher une plante, partout (nom français ou latin)…" autocomplete="off">
     <ul id="suggestions" hidden></ul>
@@ -25,6 +25,12 @@
 
 <main>
   <section id="carte-col">
+    <h2 class="passo" id="passo-1"><span class="num">1</span> Choisissez le lieu</h2>
+    <p class="note consigne">Cliquez sur la carte, utilisez ◎ pour vous localiser, ou écrivez une adresse.</p>
+    <div class="recherche adresse">
+      <input type="search" id="cherche-lieu" placeholder="Adresse, ville ou lieu-dit…" autocomplete="off">
+      <ul id="lieux" class="suggestions" hidden></ul>
+    </div>
     <div id="carte"></div>
     <div class="reglages">
       <label>Rayon
@@ -36,7 +42,10 @@
       </label>
     </div>
 
-    <h2>Climat</h2>
+    <div id="etape-2" class="etape">
+    <h2 class="passo" id="passo-2"><span class="num">2</span> Réglez les conditions</h2>
+    <p class="note consigne">Adaptez le climat, le sol et la lumière au site ; les filtres affinent la liste.</p>
+    <h3>Climat</h3>
     <div class="puces" id="periodes">
       <button class="puce on" data-periode="att">Aujourd'hui</button>
       <button class="puce" data-periode="ssp370">2050 · réchauffement modéré</button>
@@ -44,32 +53,39 @@
     </div>
     <div id="climat" class="climat"></div>
 
-    <h2>Conditions du site</h2>
+    <h3>Conditions du site</h3>
     <div id="conditions"></div>
 
-    <h2>Port</h2>
+    <h3>Port</h3>
     <div id="ports" class="puces"></div>
 
-    <h2>Usages</h2>
+    <h3>Usages</h3>
     <div id="usages" class="puces"></div>
     <p id="note-usages" class="note" hidden></p>
 
-    <h2>Filtres</h2>
+    <h3>Filtres</h3>
     <label class="case"><input type="checkbox" id="indigenes" checked> Espèces indigènes seulement</label>
     <label class="case"><input type="checkbox" id="vl"> Disponibles en Végétal local</label>
     <label class="case"><input type="checkbox" id="rares" checked> Masquer les espèces très rares ici (&lt; 3 obs.)</label>
+    </div>
   </section>
 
   <section id="liste-col">
     <div id="fiche" hidden></div>
-    <div id="resume">Cliquez sur la carte pour choisir un site.</div>
+    <div id="etape-3" class="etape">
+    <h2 class="passo" id="passo-3"><span class="num">3</span> Choisissez vos plantes</h2>
+    <p class="note consigne">Ajoutez les plantes à votre palette avec « + palette ».</p>
+    <div id="resume">Commencez par l'étape 1 : choisissez un lieu.</div>
     <div id="onglets" class="puces onglets"><button class="puce on" data-vue="liste">Liste des espèces</button><button class="puce" data-vue="cartes">Cartes de plantation</button></div>
     <ol id="liste"></ol>
     <div id="cartes" hidden></div>
+    </div>
   </section>
 
   <aside id="palette-col">
-    <h2>Ma palette <span id="nb-palette"></span></h2>
+    <h2 class="passo" id="passo-4"><span class="num">4</span> Exportez votre palette</h2>
+    <h3>Ma palette <span id="nb-palette"></span></h3>
+    <p id="palette-vide" class="note">Vide pour l'instant : ajoutez des plantes à l'étape 3.</p>
     <ol id="palette"></ol>
     <button id="export" disabled>Exporter en CSV</button>
     <p class="note">La palette est gardée dans ce navigateur.</p>
@@ -84,6 +100,7 @@
   producteurs <a href="https://catalogue.vegetal-local.fr">Végétal local</a> (OFB) ;
   climat 1981–2010 et 2041–2070 <a href="https://chelsa-climate.org">CHELSA v2.1</a> (Karger et al., CC0 ; moyenne de 5 modèles CMIP6, scénarios SSP3-7.0 et SSP5-8.5 ; bilan estival de Gaussen = pluie du trimestre le plus chaud − 6 × sa température) ;
   arbres des villes : inventaires open data de Paris, Bordeaux Métropole, Rennes Métropole, Toulouse Métropole, Nantes Métropole et Strasbourg ;
+  adresses <a href="https://adresse.data.gouv.fr">Base Adresse Nationale</a> ;
   potentiel allergisant : guide <em>Végétation en ville</em> du <a href="https://www.pollens.fr">RNSA</a>.
   Prototype — France métropolitaine. <span id="maj"></span></p>
   <p class="auteur">Roberto dell'Orco · <span class="courriel" data-u="rdorco" data-d="sporastudio.com"></span> · <a href="a-propos.html">À propos et méthode</a></p>
