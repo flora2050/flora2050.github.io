@@ -70,8 +70,13 @@
     <div id="fiche" hidden></div>
     <div id="etape-3" class="etape">
     <h2 class="passo" id="passo-3"><span class="num">3</span> Choisissez vos plantes</h2>
-    <p class="note consigne">Ajoutez les plantes à votre palette avec « + palette ».</p>
+    <p class="note consigne">Ajoutez les plantes à votre palette avec « + palette », retirez de la liste celles qui ne vous intéressent pas avec « × », ou cherchez une plante par son nom.</p>
+    <div class="recherche plante">
+      <input type="search" id="cherche-plante" placeholder="Chercher une plante (nom français ou latin)…" autocomplete="off">
+      <ul id="plantes" class="suggestions" hidden></ul>
+    </div>
     <div id="resume">Commencez par l'étape 1 : choisissez un lieu.</div>
+    <p id="note-masquees" class="note" hidden></p>
     <div id="onglets" class="puces onglets"><button class="puce on" data-vue="liste">Liste des espèces</button><button class="puce" data-vue="cartes">Cartes de plantation</button></div>
     <ol id="liste"></ol>
     <div id="cartes" hidden></div>

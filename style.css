@@ -178,3 +178,13 @@ h2.passo { display: flex; align-items: center; gap: .5rem; font-size: 1.1rem; ma
 /* l'étape 3 garde la mise en page en colonne : la liste remplit la hauteur */
 #etape-3 { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
 .suggestions li.meta { cursor: default; }
+
+/* étape 3 : recherche d'une plante, plantes retirées */
+.recherche.plante { max-width: none; margin: 0 0 .6rem; z-index: 1040; }
+.recherche.plante input { font-size: .95rem; padding: .45rem .7rem; border-width: 1px; }
+.suggestions small { color: var(--doux); }
+.retire { display: block; margin: .3rem 0 0 auto; border: none; padding: .1rem .2rem; font-size: .78rem; color: var(--doux); background: none; }
+.retire:hover { color: #a0442a; background: none; text-decoration: underline; }
+#note-masquees { margin: -.3rem 0 .6rem; }
+button.lien { border: none; padding: 0; background: none; color: var(--vert); text-decoration: underline; font-size: inherit; }
+button.lien:hover { background: none; }

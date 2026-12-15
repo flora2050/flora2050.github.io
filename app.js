@@ -48,6 +48,7 @@ const TOL = 2.5;          // écart maximal accepté sur chaque condition (éche
 let D, choix = null, marque = null, carre = null, regionSite = null;
 const etat = Object.fromEntries(COND.map(c => [c.k, { on: true, v: c.def }]));
 const palette = JSON.parse(localStorage.getItem('palette') || '[]');
+const masquees = new Set(JSON.parse(localStorage.getItem('masquees') || '[]'));   // plantes retirées de la liste (nom latin)
 const $ = s => document.querySelector(s);
 
 // --- carte (rendu canvas : des milliers de mailles restent fluides)
@@ -250,8 +251,10 @@ async function calcule() {
   const lignes = [];
   const usages = USAGES.filter(u => usagesActifs.has(u[0]));
   const pool = [];                                                   // réserve des cartes : tous ports, toute lumière
+  let nMasq = 0;
   for (const [i, n] of obs) {
     const s = D.specie[i], u = D.usi[i];
+    if (masquees.has(s[0])) { nMasq++; continue; }                  // retirée à la main : ni liste ni cartes
     const portOK = !portsActifs.size || portsActifs.has(s[10]);
     if (Math.abs(n) < minObs || (seulInd && !INDIGENE.has(s[3])) || (seulVL && !vivaiLocaux(i).length)) continue;
     if (usages.some(x => !x[2](s, u))) continue;
@@ -281,6 +284,8 @@ async function calcule() {
   const ville = usages.some(x => ['alignement', 'ville', 'recent'].includes(x[0]));
   $('#note-usages').hidden = !(ville && seulInd);
   $('#note-usages').textContent = 'Beaucoup d\'arbres de ville sont introduits (sophora, micocoulier, platane…) : décochez « Espèces indigènes seulement » pour les voir.';
+  $('#note-masquees').hidden = !nMasq;
+  $('#note-masquees').innerHTML = `${nMasq} plante${nMasq > 1 ? 's' : ''} retirée${nMasq > 1 ? 's' : ''} de la liste · <button class="lien" data-reaffiche>tout réafficher</button>`;
   $('#liste').innerHTML = lignes.slice(0, 300).map(ligneHTML).join('') + (lignes.length > 300 ? '<li class="meta">… affinez les filtres pour voir la suite.</li>' : '');
   reserveCartes = pool;
   if (vue === 'cartes') rendCartes();
@@ -426,7 +431,8 @@ function ligneHTML({ i, n, accord, lim = [] }) {
       <div class="jauges">${jauges}</div>
       <div class="meta">${n > 0 ? `${n} observation${n > 1 ? 's' : ''} dans la zone` : `${-n} observation${n < -1 ? 's' : ''} dans les sites analogues`} · <a href="https://inpn.mnhn.fr/espece/cd_nom/${s[9]}" target="_blank" rel="noopener">fiche INPN</a>${lienRHS(s)}</div>
     </div><div><div class="score">${Math.round(accord * 100)} %</div>
-      <button class="ajout" data-ajout="${i}">${dansPalette(s[0]) ? '✓' : '+ palette'}</button></div></div></li>`;
+      <button class="ajout" data-ajout="${i}">${dansPalette(s[0]) ? '✓' : '+ palette'}</button>
+      <button class="retire" data-masque="${i}" title="Retirer de la liste" aria-label="Retirer ${(s[1] || s[0]).replace(/"/g, '')} de la liste">× retirer</button></div></div></li>`;
 }
 
 // --- producteurs
@@ -439,6 +445,8 @@ $('#liste').addEventListener('click', e => {
     li.querySelector('.ligne > div').appendChild(div);
   }
   if (ia !== undefined) { basculePalette(+ia); e.target.textContent = dansPalette(D.specie[ia][0]) ? '✓' : '+ palette'; }
+  const im = e.target.dataset.masque;
+  if (im !== undefined) { masquees.add(D.specie[im][0]); localStorage.setItem('masquees', JSON.stringify([...masquees])); calcule(); return; }
   // clic sur le nom (pas sur un badge) : la fiche s'ouvre en haut, comme depuis la recherche
   if (iv === undefined && !e.target.closest('.badge') && e.target.closest('.nom-fr, .nom-lat')) afficheFiche(+e.target.closest('li').dataset.i);
 });
@@ -461,7 +469,35 @@ function vivaiHTML(i) {
 }
 
 let presence = null;                                               // répartition de la plante ouverte en fiche
-document.addEventListener('click', e => { if (!e.target.closest('.recherche')) $('#lieux').hidden = true; });
+document.addEventListener('click', e => { if (!e.target.closest('.recherche')) { $('#lieux').hidden = true; $('#plantes').hidden = true; } });
+$('#note-masquees').addEventListener('click', e => {
+  if (e.target.dataset.reaffiche === undefined) return;
+  masquees.clear(); localStorage.removeItem('masquees'); calcule();
+});
+
+// --- recherche d'une plante (étape 3) : dans toute la base, indépendante du site et des filtres ; ouvre sa fiche
+const sansAccent = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+$('#cherche-plante').addEventListener('input', e => {
+  const q = sansAccent(e.target.value.trim()), ul = $('#plantes');
+  if (q.length < 2 || !D) { ul.hidden = true; return; }
+  if (!D.recherche) D.recherche = D.specie.map(s => sansAccent(s[0] + ' | ' + s[1]));
+  const res = [];
+  D.recherche.forEach((t, i) => { const k = t.indexOf(q); if (k >= 0) res.push([k === 0 || t[k - 1] === ' ' ? 0 : 1, D.specie[i][1] ? 0 : 1, i]); });
+  res.sort((a, b) => a[0] - b[0] || a[1] - b[1] || D.specie[a[2]][0].localeCompare(D.specie[b[2]][0]));
+  ul.innerHTML = res.slice(0, 12).map(([, , i]) => `<li data-fiche="${i}"><b>${D.specie[i][1] || D.specie[i][0]}</b> <i>${D.specie[i][0]}</i>${masquees.has(D.specie[i][0]) ? ' <small>(retirée de la liste)</small>' : ''}</li>`).join('')
+    || '<li class="meta">Aucune plante trouvée</li>';
+  ul.hidden = false;
+});
+$('#cherche-plante').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const li = $('#plantes [data-fiche]'); if (li && !$('#plantes').hidden) li.click(); }
+});
+$('#plantes').addEventListener('click', e => {
+  const li = e.target.closest('[data-fiche]'); if (!li) return;
+  $('#plantes').hidden = true; $('#cherche-plante').value = '';
+  const i = +li.dataset.fiche;
+  if (masquees.delete(D.specie[i][0])) { localStorage.setItem('masquees', JSON.stringify([...masquees])); calcule(); }   // cherchée = de nouveau voulue
+  afficheFiche(i);
+});
 
 // --- recherche d'un lieu (étape 1) : Base Adresse Nationale, France entière
 let attenteLieu = null, tourLieu = 0;
