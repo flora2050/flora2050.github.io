@@ -1,3 +1,12 @@
+---
+tags:
+  - flora2050
+  - paesaggio
+  - clima
+  - piante
+  - leggimi
+---
+
 # Flora2050
 
 Palette végétale locale pour paysagistes : cliquez sur la carte de France, obtenez les plantes observées autour du site, triées selon ses conditions (lumière, humidité, pH, fertilité), son climat d'aujourd'hui ou de 2041–2070, leurs usages en ville, et les pépinières *Végétal local* qui les produisent.

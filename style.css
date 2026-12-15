@@ -135,3 +135,28 @@ button.ici.attente { animation: clignote 1s infinite; }
   .fiche-tete { grid-template-columns: 1fr; }
   footer { padding: 0 .8rem 1.5rem; padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
 }
+
+/* cartes de plantation */
+.onglets { margin: 0 0 .7rem; }
+#cartes { overflow-y: auto; }
+.cartes-tete { margin-bottom: .6rem; }
+.cartes-tete select { width: auto; }
+.carte-pl { border: 1px solid var(--trait); border-radius: 10px; padding: .8rem; margin-bottom: .8rem; background: #fffdf8; }
+.carte-pl header, .carte-pl footer { padding: 0; }
+.carte-pl header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; }
+.carte-pl h3 { margin: 0; font-size: 1.05rem; color: var(--vert); }
+.carte-pl .cohesion { margin-left: auto; font-size: .8rem; color: var(--ocre); }
+.carte-pl ul { list-style: none; padding: 0; margin: .4rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .35rem .8rem; }
+.carte-pl li { display: flex; gap: .5rem; align-items: center; font-size: .88rem; }
+.carte-pl li img, .carte-pl .img-vide { width: 44px; height: 44px; object-fit: cover; border-radius: 5px; flex: none; background: #eee; }
+.carte-pl li i { color: var(--doux); }
+.carte-pl small { color: var(--doux); }
+.carte-pl footer { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.pastille { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.profil { width: 100%; max-height: 72px; display: block; margin: .5rem 0 .2rem; border-bottom: 1px solid var(--trait); }
+.r-charpente { fill: #2f5a2a; background: #2f5a2a; }
+.r-arbustes { fill: #6b8f3a; background: #6b8f3a; }
+.r-theme { fill: #b5782a; background: #b5782a; }
+.r-couvre { fill: #8fae7e; background: #8fae7e; }
+.r-ponctuation { fill: #a0442a; background: #a0442a; }
+.carte-pl .alerte { color: #a0442a; }
