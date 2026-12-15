@@ -177,6 +177,4 @@ h2.passo { display: flex; align-items: center; gap: .5rem; font-size: 1.1rem; ma
 #palette-col h3 { margin-top: .8rem; }
 /* l'étape 3 garde la mise en page en colonne : la liste remplit la hauteur */
 #etape-3 { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-.suggestions li.groupe { cursor: default; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--doux); background: var(--fond); padding: .3rem .8rem; }
-.suggestions li.groupe:hover { background: var(--fond); }
 .suggestions li.meta { cursor: default; }
