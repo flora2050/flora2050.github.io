@@ -38,6 +38,7 @@ input[type=search] { margin-top: .6rem; }
 .badge.vl { background: var(--vert-clair); color: var(--vert); cursor: pointer; }
 .badge.inv { background: #f6e3d0; color: #8a4b12; }
 .badge.intro { background: #eee; color: #555; }
+.badge.end { background: #e6eef6; color: #2d5577; }
 .jauges { display: flex; gap: .35rem; margin-top: .3rem; }
 .jauge { font-size: .68rem; color: var(--doux); width: 3.4rem; }
 .jauge i { display: block; height: 5px; background: #eee; border-radius: 3px; position: relative; margin-top: 1px; }

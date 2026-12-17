@@ -11,6 +11,20 @@ const COND = [   // indice dans la ligne espèce, libellés aux deux bouts de l'
 const STATUT = { P: 'indigène', E: 'endémique', S: 'subendémique', C: 'cryptogène', I: 'introduite', J: 'envahissante',
                  M: 'introduite non établie', B: 'occasionnelle', Y: 'introduite éteinte' };
 const INDIGENE = new Set(['P', 'E', 'S']);
+// Italie : statut par région d'après la checklist de la flore d'Italie (Bartolucci et al. 2024, Galasso et al. 2024),
+// D.it[i] = [nom italien, une lettre par région dans l'ordre de D.regioni_it, 1 si endémique d'Italie]
+const NOMS_REG_IT = { FVG: 'Frioul-Vénétie julienne', VEN: 'Vénétie', TAA: 'Trentin-Haut-Adige', LOM: 'Lombardie', PIE: 'Piémont',
+  VDA: 'Vallée d\'Aoste', LIG: 'Ligurie', EMR: 'Émilie-Romagne', TOS: 'Toscane', UMB: 'Ombrie', MAR: 'Marches', ABR: 'Abruzzes',
+  MOL: 'Molise', LAZ: 'Latium', CAM: 'Campanie', CAL: 'Calabre', BAS: 'Basilicate', PUG: 'Pouilles', SIC: 'Sicile', SAR: 'Sardaigne' };
+const STATUT_IT = { N: 'indigène', I: 'envahissante', T: 'naturalisée', C: 'occasionnelle', '-': 'absente de la checklist régionale', '?': 'absente de la checklist d\'Italie' };
+let regItSite = null;                                                // indice de la région italienne du site, ou null hors d'Italie
+const nomRegIt = () => regItSite == null ? '' : NOMS_REG_IT[D.regioni_it[regItSite]];
+const statutIt = i => regItSite == null ? null : (D.it[i]?.[1][regItSite] ?? '?');
+const indigeneIci = i => regItSite == null ? INDIGENE.has(D.specie[i][3]) : statutIt(i) === 'N';
+const majuscule = t => t ? t[0].toUpperCase() + t.slice(1) : t;
+const nomCommun = (i, s) => s[1] || majuscule(D.it[i]?.[0]) || s[0];
+const lienFiche = s => s[9] > 0 ? `<a href="https://inpn.mnhn.fr/espece/cd_nom/${s[9]}" target="_blank" rel="noopener">fiche INPN</a>`
+                                : `<a href="https://www.gbif.org/species/${-s[9]}" target="_blank" rel="noopener">fiche GBIF</a>`;
 const PORTS = [['arbre', 'Arbres'], ['arbuste', 'Arbustes'], ['sous-arbrisseau', 'Sous-arbrisseaux'], ['grimpante', 'Grimpantes'],
                ['vivace', 'Vivaces'], ['bulbeuse', 'Bulbeuses'], ['graminoide', 'Graminées, laîches'], ['fougere', 'Fougères'],
                ['annuelle', 'Annuelles'], ['aquatique', 'Aquatiques'], ['', 'Port inconnu']];
@@ -143,7 +157,7 @@ fetch('dati/base.json').then(r => r.json()).then(d => {
   const [dl, dn] = d.passo;
   for (const [i, j] of d.copertura) { const [a, b] = coin(i, j); L.rectangle([[a, b], [a + dl, b + dn]], { weight: 0, fillOpacity: .07, fillColor: '#3d6b35', interactive: false }).addTo(carte); }
   rendPalette(); dessine(); calcule();
-  const hp = location.hash.match(/p=(\d+)/);                       // fiche partageable : …/#p=79734 (code TAXREF)
+  const hp = location.hash.match(/p=(-?\d+)/);                       // fiche partageable : …/#p=79734 (code TAXREF)
   if (hp) { const i = D.specie.findIndex(s => s[9] === +hp[1]); if (i >= 0) afficheFiche(i); }
 });
 function zone(z) {                                                   // une zone = un fichier, gardé en mémoire
@@ -164,7 +178,7 @@ async function maillesAutour(p) {
     if (c) res.push(c);
   }
   const r = D.region.get(`${z.i0},${z.j0}`);
-  return { ...z, res, region: r >= 0 ? D.regioni[r] : null };
+  return { ...z, res, region: r >= 0 ? D.regioni[r] : null, regIt: D.celle_it?.[`${z.i0},${z.j0}`] ?? null };
 }
 
 function dessine() {
@@ -176,7 +190,7 @@ function dessine() {
 }
 
 // --- pépinières : d'abord celles qui produisent l'espèce pour la région d'origine du site
-const vivaiLocaux = i => (D.vivai[i] || []).filter(v => !regionSite || v[2] === regionSite);
+const vivaiLocaux = i => regItSite != null ? [] : (D.vivai[i] || []).filter(v => !regionSite || v[2] === regionSite);   // en Italie : producteurs français = autre origine
 
 // --- climat : [T max du mois le plus chaud, T min du mois le plus froid, pluie annuelle, pluie du trimestre le plus sec,
 //               bilan estival de Gaussen = pluie du trimestre le plus chaud − 6 × sa température moyenne (mm ; négatif = été sec)]
@@ -208,7 +222,7 @@ function climatHTML(cl, f, ana) {
   let h = '<table>' + L4.map(([n, k, u]) => `<tr><td>${n}</td><td>${fmt(cl.att[k], u)}</td>${f ? `<td>→ <b>${fmt(f[k], u)}</b></td>` : ''}</tr>`).join('') + '</table>';
   if (f) h += `<label class="case"><input type="checkbox" id="limite" ${$('#limite')?.checked ? 'checked' : ''}> Masquer les espèces à la limite</label>`
     + `<label class="case"><input type="checkbox" id="analogues" ${$('#analogues')?.checked === false ? '' : 'checked'}> Ajouter les plantes des sites analogues</label>`
-    + `<p class="note">${ana.length ? `Le climat de 2050 ressemble au climat actuel de ${ana.length} maille${ana.length > 1 ? 's' : ''} (en violet, <a href="#" id="voir-ana">voir sur la carte</a>), à ${Math.round(Math.min(...ana.map(a => a.km)))}–${Math.round(Math.max(...ana.map(a => a.km)))} km.` : 'Aucune maille de France n\'a aujourd\'hui un climat assez proche.'}</p>`;
+    + `<p class="note">${ana.length ? `Le climat de 2050 ressemble au climat actuel de ${ana.length} maille${ana.length > 1 ? 's' : ''} (en violet, <a href="#" id="voir-ana">voir sur la carte</a>), à ${Math.round(Math.min(...ana.map(a => a.km)))}–${Math.round(Math.max(...ana.map(a => a.km)))} km.` : 'Aucune maille de France ou d\'Italie n\'a aujourd\'hui un climat assez proche.'}</p>`;
   return h;
 }
 
@@ -218,7 +232,7 @@ async function calcule() {
   if (!choix || !D) return;
   const moi = ++tour, z = await maillesAutour(choix);
   if (moi !== tour) return;                                          // un calcul plus récent est en cours
-  regionSite = z.region;
+  regionSite = z.region; regItSite = z.regIt;
   const cl = D.clim.get(`${z.i0},${z.j0}`), f = cl && periode !== 'att' ? cl[periode] : null;
   let ana = f ? analogues(f, z) : [];
   const avecAna = f && $('#analogues')?.checked !== false;
@@ -239,7 +253,7 @@ async function calcule() {
     L.rectangle([[p, q], [p + dl, q + dn]], { color: '#6b3d8f', weight: 1.5, fillOpacity: .35, interactive: false }),
     L.circleMarker([p + dl / 2, q + dn / 2], { radius: 7, color: '#6b3d8f', weight: 2, fillOpacity: .5 }).bindTooltip(`Site analogue · ${Math.round(a.km)} km`)]; })).addTo(carte);
   $('#climat').innerHTML = cl ? climatHTML(cl, f, ana) : '<p class="note">Climat inconnu ici.</p>';
-  if (!z.res.length) { $('#resume').textContent = 'Pas de données ici.'; $('#liste').innerHTML = ''; return; }
+  if (!z.res.length) { $('#resume').textContent = 'Pas de données ici : Flora2050 couvre seulement la France métropolitaine et l\'Italie.'; $('#liste').innerHTML = ''; return; }
   const obs = new Map();
   for (const c of z.res) for (let k = 0; k < c.length; k += 2) obs.set(c[k], (obs.get(c[k]) || 0) + c[k + 1]);
   const ici = obs.size;
@@ -256,7 +270,7 @@ async function calcule() {
     const s = D.specie[i], u = D.usi[i];
     if (masquees.has(s[0])) { nMasq++; continue; }                  // retirée à la main : ni liste ni cartes
     const portOK = !portsActifs.size || portsActifs.has(s[10]);
-    if (Math.abs(n) < minObs || (seulInd && !INDIGENE.has(s[3])) || (seulVL && !vivaiLocaux(i).length)) continue;
+    if (Math.abs(n) < minObs || (seulInd && !indigeneIci(i)) || (seulVL && !vivaiLocaux(i).length)) continue;
     if (usages.some(x => !x[2](s, u))) continue;
     if (f && !tientClimat(i, f)) { if (n > 0 && portOK) aRisque++; continue; }
     const lim = limite(i, f);
@@ -280,7 +294,8 @@ async function calcule() {
   const nVL = lignes.filter(l => vivaiLocaux(l.i).length).length, nAna = lignes.filter(l => l.n < 0).length;
   $('#resume').innerHTML = `<b>${lignes.length}</b> espèces adaptées sur ${ici} observées dans la zone (${z.res.length} maille${z.res.length > 1 ? 's' : ''})`
     + (f ? ` · climat <b>${PERIODES[periode]}</b> : ${aRisque} espèces d'ici écartées (hors de leur climat connu)${nLim ? `, <b>${nLim}</b> à la limite` : ''}${nAna ? `, ${nAna} venues des sites analogues` : ''}` : '')
-    + (regionSite ? ` · région d'origine <b>${regionSite}</b> · <b>${nVL}</b> disponibles en Végétal local de cette origine` : '');
+    + (regionSite ? ` · région d'origine <b>${regionSite}</b> · <b>${nVL}</b> disponibles en Végétal local de cette origine` : '')
+    + (regItSite != null ? ` · Italie, <b>${nomRegIt()}</b> : statut d'après la checklist de la flore d'Italie` : '');
   const ville = usages.some(x => ['alignement', 'ville', 'recent'].includes(x[0]));
   $('#note-usages').hidden = !(ville && seulInd);
   $('#note-usages').textContent = 'Beaucoup d\'arbres de ville sont introduits (sophora, micocoulier, platane…) : décochez « Espèces indigènes seulement » pour les voir.';
@@ -408,7 +423,9 @@ $('#cartes').addEventListener('click', e => {
 
 function ligneHTML({ i, n, accord, lim = [] }) {
   const s = D.specie[i], loc = vivaiLocaux(i), tous = D.vivai[i] || [];
-  const st = s[3], badge = st === 'J' ? '<span class="badge inv">envahissante</span>' : INDIGENE.has(st) ? '' : `<span class="badge intro">${STATUT[st] || st}</span>`;
+  const st = s[3], sti = statutIt(i), end = regItSite != null && D.it[i]?.[2] ? '<span class="badge end" title="endémique d\'Italie">endémique</span>' : '';
+  const badge = sti ? (sti === 'N' ? end : sti === 'I' ? '<span class="badge inv">envahissante</span>' : `<span class="badge intro">${STATUT_IT[sti]}</span>`)
+    : st === 'J' ? '<span class="badge inv">envahissante</span>' : INDIGENE.has(st) ? '' : `<span class="badge intro">${STATUT[st] || st}</span>`;
   const jauges = COND.map(c => `<span class="jauge" title="${c.nom}">${c.nom.split(' ')[0]}<i>${s[c.i] >= 0 ? `<b style="left:calc(${s[c.i]}% - 1px)"></b>` : ''}</i></span>`).join('');
   const nb = new Set(loc.map(x => x[0])).size;
   const vl = nb ? `<span class="badge vl" data-vivai="${i}">Végétal local · ${nb} producteur${nb > 1 ? 's' : ''}</span>`
@@ -425,11 +442,11 @@ function ligneHTML({ i, n, accord, lim = [] }) {
   if (lim.length) us.push(`<span class="badge limite" title="${lim.join(' ; ')}">à la limite</span>`);
   if (n < 0) us.push('<span class="badge ana" title="observée dans les sites au climat analogue, pas encore autour du site">site analogue</span>');
   return `<li data-i="${i}"><div class="ligne">${photo}<div>
-      <div class="nom-fr">${s[1] || s[0]}${badge}${vl}${us.join('')}</div>
-      <div class="nom-lat">${s[0]} — ${s[2]}</div>
+      <div class="nom-fr">${nomCommun(i, s)}${badge}${vl}${us.join('')}</div>
+      <div class="nom-lat">${s[0]} — ${s[2]}${regItSite != null && D.it[i]?.[0] && s[1] ? ` · <i lang="it">${D.it[i][0]}</i>` : ''}</div>
       ${port ? `<div class="port">${port}</div>` : ''}
       <div class="jauges">${jauges}</div>
-      <div class="meta">${n > 0 ? `${n} observation${n > 1 ? 's' : ''} dans la zone` : `${-n} observation${n < -1 ? 's' : ''} dans les sites analogues`} · <a href="https://inpn.mnhn.fr/espece/cd_nom/${s[9]}" target="_blank" rel="noopener">fiche INPN</a>${lienRHS(s)}</div>
+      <div class="meta">${n > 0 ? `${n} observation${n > 1 ? 's' : ''} dans la zone` : `${-n} observation${n < -1 ? 's' : ''} dans les sites analogues`} · ${lienFiche(s)}${lienRHS(s)}</div>
     </div><div><div class="score">${Math.round(accord * 100)} %</div>
       <button class="ajout" data-ajout="${i}">${dansPalette(s[0]) ? '✓' : '+ palette'}</button>
       <button class="retire" data-masque="${i}" title="Retirer de la liste" aria-label="Retirer ${(s[1] || s[0]).replace(/"/g, '')} de la liste">× retirer</button></div></div></li>`;
@@ -480,11 +497,11 @@ const sansAccent = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLow
 $('#cherche-plante').addEventListener('input', e => {
   const q = sansAccent(e.target.value.trim()), ul = $('#plantes');
   if (q.length < 2 || !D) { ul.hidden = true; return; }
-  if (!D.recherche) D.recherche = D.specie.map(s => sansAccent(s[0] + ' | ' + s[1]));
+  if (!D.recherche) D.recherche = D.specie.map((s, i) => sansAccent(s[0] + ' | ' + s[1] + ' | ' + (D.it[i]?.[0] || '')));
   const res = [];
-  D.recherche.forEach((t, i) => { const k = t.indexOf(q); if (k >= 0) res.push([k === 0 || t[k - 1] === ' ' ? 0 : 1, D.specie[i][1] ? 0 : 1, i]); });
+  D.recherche.forEach((t, i) => { const k = t.indexOf(q); if (k >= 0) res.push([k === 0 || t[k - 1] === ' ' ? 0 : 1, D.specie[i][1] || D.it[i]?.[0] ? 0 : 1, i]); });
   res.sort((a, b) => a[0] - b[0] || a[1] - b[1] || D.specie[a[2]][0].localeCompare(D.specie[b[2]][0]));
-  ul.innerHTML = res.slice(0, 12).map(([, , i]) => `<li data-fiche="${i}"><b>${D.specie[i][1] || D.specie[i][0]}</b> <i>${D.specie[i][0]}</i>${masquees.has(D.specie[i][0]) ? ' <small>(retirée de la liste)</small>' : ''}</li>`).join('')
+  ul.innerHTML = res.slice(0, 12).map(([, , i]) => `<li data-fiche="${i}"><b>${nomCommun(i, D.specie[i])}</b> <i>${D.specie[i][0]}</i>${masquees.has(D.specie[i][0]) ? ' <small>(retirée de la liste)</small>' : ''}</li>`).join('')
     || '<li class="meta">Aucune plante trouvée</li>';
   ul.hidden = false;
 });
@@ -499,7 +516,7 @@ $('#plantes').addEventListener('click', e => {
   afficheFiche(i);
 });
 
-// --- recherche d'un lieu (étape 1) : Base Adresse Nationale, France entière
+// --- recherche d'un lieu (étape 1) : Base Adresse Nationale pour la France, Photon (OpenStreetMap) pour l'Italie
 let attenteLieu = null, tourLieu = 0;
 const echappe = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 $('#cherche-lieu').addEventListener('input', e => {
@@ -510,10 +527,19 @@ $('#cherche-lieu').addEventListener('input', e => {
   attenteLieu = setTimeout(async () => {
     let html;
     try {
-      const r = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=6`);
-      html = ((await r.json()).features || []).map(f => { const [lng, lat] = f.geometry.coordinates, pr = f.properties;
-        return `<li data-lat="${lat}" data-lng="${lng}"><b>${echappe(pr.name)}</b> <i>${echappe(pr.type === 'municipality' ? pr.context : pr.postcode + ' ' + pr.city)}</i></li>`; }).join('')
-        || '<li class="meta">Aucun lieu trouvé</li>';
+      const [fr, it] = await Promise.all([
+        fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=6`).then(r => r.json()).catch(() => ({})),
+        fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lang=fr&bbox=6.6,35.4,18.6,47.1`).then(r => r.json()).catch(() => ({}))]);
+      const li = (lat, lng, a, b, sc) => ({ sc, cle: `${a}|${b}`, h: `<li data-lat="${lat}" data-lng="${lng}"><b>${echappe(a)}</b> <i>${echappe(b)}</i></li>` });
+      const lieux = [
+        ...(fr.features || []).map(f => { const [lng, lat] = f.geometry.coordinates, pr = f.properties;
+          return li(lat, lng, pr.name, pr.type === 'municipality' ? pr.context : pr.postcode + ' ' + pr.city, pr.score || 0); }),
+        ...(it.features || []).filter(f => f.properties.countrycode === 'IT').slice(0, 5).map(f => { const [lng, lat] = f.geometry.coordinates, pr = f.properties;
+          return li(lat, lng, pr.name, [pr.city !== pr.name && pr.city, pr.county, pr.state, 'Italie'].filter(Boolean).join(', '), 0.6); }),
+      ];
+      if (!fr.features && !it.features) throw new Error('hors ligne');
+      const vus = new Set();                                             // Photon renvoie souvent le même lieu plusieurs fois
+      html = lieux.sort((a, b) => b.sc - a.sc).filter(x => !vus.has(x.cle) && vus.add(x.cle)).slice(0, 8).map(x => x.h).join('') || '<li class="meta">Aucun lieu trouvé</li>';
     } catch { html = '<li class="meta">Recherche d\'adresse indisponible (hors ligne ?) : cliquez sur la carte.</li>'; }
     if (moi !== tourLieu) return;
     ul.innerHTML = html; ul.hidden = false;
@@ -540,6 +566,13 @@ function majPassi() {
   for (const id of ['#etape-2', '#etape-3']) $(id)?.classList.toggle('attenue', !choix);
 }
 
+function italieFiche(i) {                                           // statut en Italie : la région du site, sinon le nombre de régions
+  const t = D.it[i]; if (!t) return '';
+  const end = t[2] ? ', endémique d\'Italie' : '';
+  if (regItSite != null) return ` · ${STATUT_IT[t[1][regItSite]]} en ${nomRegIt()}${end}`;
+  const n = [...t[1]].filter(x => x === 'N').length, al = [...t[1]].filter(x => 'ITC'.includes(x)).length;
+  return n ? ` · indigène dans ${n} région${n > 1 ? 's' : ''} d'Italie sur 20${end}` : al ? ` · introduite en Italie (${al} région${al > 1 ? 's' : ''})` : '';
+}
 async function afficheFiche(i) {
   const s = D.specie[i], ph = D.foto[i];
   // répartition sur la carte : chaque maille où l'espèce est observée, plus foncée si plus d'observations
@@ -566,12 +599,12 @@ async function afficheFiche(i) {
     <div class="fiche-tete">
       ${ph ? `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(ph[0])}" target="_blank" rel="noopener"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(ph[0])}?width=400" alt="${s[0]}"></a>` : ''}
       <div>
-        <h2>${s[1] || s[0]}</h2>
-        <div class="nom-lat">${s[0]} — ${s[2]}</div>
+        <h2>${nomCommun(i, s)}</h2>
+        <div class="nom-lat">${s[0]} — ${s[2]}${D.it[i]?.[0] ? ` · <i lang="it">${D.it[i][0]}</i>` : ''}</div>
         ${port ? `<div class="port">${port}</div>` : ''}
-        <div class="meta">${STATUT[s[3]] || s[3]} en France · ${total ? `${total} observations dans ${nb} maille${nb > 1 ? 's' : ''} (en orange sur la carte)` : 'pas d\'observation dans la zone couverte'}</div>
+        <div class="meta">${s[3] ? `${STATUT[s[3]] || s[3]} en France` : 'absente de la flore de France'}${italieFiche(i)} · ${total ? `${total} observations dans ${nb} maille${nb > 1 ? 's' : ''} (en orange sur la carte)` : 'pas d\'observation dans la zone couverte'}</div>
         <div class="fiche-cond">${cond}${plus}</div>
-        <div class="meta"><a href="https://inpn.mnhn.fr/espece/cd_nom/${s[9]}" target="_blank" rel="noopener">fiche INPN</a>${lienRHS(s)}
+        <div class="meta">${lienFiche(s)}${lienRHS(s)}
           ${ph ? ` · photo ${ph[1] || ''} (${ph[2]})` : ''}</div>
         <button class="ajout" data-ajout="${i}">${dansPalette(s[0]) ? '✓ dans la palette' : '+ palette'}</button>
       </div>
@@ -591,8 +624,8 @@ const dansPalette = nom => palette.some(p => p.lat === nom);
 function basculePalette(i) {
   const s = D.specie[i], k = palette.findIndex(p => p.lat === s[0]);
   if (k >= 0) palette.splice(k, 1);
-  else palette.push({ lat: s[0], fr: s[1], fam: s[2], port: [NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(', '), statut: STATUT[s[3]] || s[3], eive: COND.map(c => s[c.i] >= 0 ? s[c.i] / 10 : ''),
-                      origine: regionSite || '', clim: D.usi[i]?.n ? `${D.usi[i].n[0]} °C / ${D.usi[i].n[1]} °C / ${D.usi[i].n[2]} mm / ${D.usi[i].n[4]} mm` : '',
+  else palette.push({ lat: s[0], fr: s[1], fam: s[2], port: [NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(', '), statut: regItSite != null ? `${STATUT_IT[statutIt(i)]} (${nomRegIt()})` : STATUT[s[3]] || s[3], eive: COND.map(c => s[c.i] >= 0 ? s[c.i] / 10 : ''),
+                      origine: regionSite || nomRegIt(), clim: D.usi[i]?.n ? `${D.usi[i].n[0]} °C / ${D.usi[i].n[1]} °C / ${D.usi[i].n[2]} mm / ${D.usi[i].n[4]} mm` : '',
                       ville: D.usi[i]?.c ? villesDe(D.usi[i], 0).map(([v, n]) => `${v} ${n}`).join(', ') : '', recent: D.usi[i]?.c ? villesDe(D.usi[i], 2).map(([v, n]) => `${v} ${n}`).join(', ') : '', pollen: D.usi[i]?.a !== undefined ? ['faible', 'modéré', 'fort'][D.usi[i].a] : '', vl: [...new Set(vivaiLocaux(i).map(x => (D.produttori[x[0]] || [''])[0]))].join(' / ') });
   localStorage.setItem('palette', JSON.stringify(palette)); rendPalette();
 }

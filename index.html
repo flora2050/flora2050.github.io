@@ -16,7 +16,7 @@
 <body>
 <header>
   <h1>Flora2050</h1>
-  <p>Trouvez les plantes adaptées à un site, aujourd'hui et en 2050, en 4 étapes. Les plantes viennent des observations autour du site, avec les pépinières <em>Végétal local</em> qui les produisent.</p>
+  <p>Trouvez les plantes adaptées à un site, aujourd'hui et en 2050, en 4 étapes. Les plantes viennent des observations autour du site, avec les pépinières <em>Végétal local</em> qui les produisent. <b>Pour la France métropolitaine et l'Italie seulement.</b></p>
 </header>
 
 <main>
@@ -24,7 +24,7 @@
     <h2 class="passo" id="passo-1"><span class="num">1</span> Choisissez le lieu</h2>
     <p class="note consigne">Écrivez une adresse ou une ville, cliquez sur la carte, ou utilisez ◎ pour vous localiser.</p>
     <div class="recherche adresse">
-      <input type="search" id="cherche-lieu" placeholder="Adresse, ville ou lieu-dit…" autocomplete="off">
+      <input type="search" id="cherche-lieu" placeholder="Adresse, ville ou lieu-dit (France, Italie)…" autocomplete="off">
       <ul id="lieux" class="suggestions" hidden></ul>
     </div>
     <div id="carte"></div>
@@ -72,7 +72,7 @@
     <h2 class="passo" id="passo-3"><span class="num">3</span> Choisissez vos plantes</h2>
     <p class="note consigne">Ajoutez les plantes à votre palette avec « + palette », retirez de la liste celles qui ne vous intéressent pas avec « × », ou cherchez une plante par son nom.</p>
     <div class="recherche plante">
-      <input type="search" id="cherche-plante" placeholder="Chercher une plante (nom français ou latin)…" autocomplete="off">
+      <input type="search" id="cherche-plante" placeholder="Chercher une plante (nom français, italien ou latin)…" autocomplete="off">
       <ul id="plantes" class="suggestions" hidden></ul>
     </div>
     <div id="resume">Commencez par l'étape 1 : choisissez un lieu.</div>
@@ -101,9 +101,10 @@
   producteurs <a href="https://catalogue.vegetal-local.fr">Végétal local</a> (OFB) ;
   climat 1981–2010 et 2041–2070 <a href="https://chelsa-climate.org">CHELSA v2.1</a> (Karger et al., CC0 ; moyenne de 5 modèles CMIP6, scénarios SSP3-7.0 et SSP5-8.5 ; bilan estival de Gaussen = pluie du trimestre le plus chaud − 6 × sa température) ;
   arbres des villes : inventaires open data de Paris, Bordeaux Métropole, Rennes Métropole, Toulouse Métropole, Nantes Métropole et Strasbourg ;
-  adresses <a href="https://adresse.data.gouv.fr">Base Adresse Nationale</a> ;
+  Italie : statut par région et endémiques d'après la <a href="https://dryades.units.it/floritaly/">checklist de la flore d'Italie</a> (Bartolucci et al. 2024, Galasso et al. 2024), noms italiens d'après les noms vernaculaires GBIF (Info Flora, Catalogue of Life…), régions <a href="https://www.istat.it">ISTAT</a> (CC BY) ;
+  adresses <a href="https://adresse.data.gouv.fr">Base Adresse Nationale</a> (France) et <a href="https://photon.komoot.io">Photon</a> (OpenStreetMap, Italie) ;
   potentiel allergisant : guide <em>Végétation en ville</em> du <a href="https://www.pollens.fr">RNSA</a>.
-  Prototype — France métropolitaine. <span id="maj"></span></p>
+  Prototype — France métropolitaine et Italie (pas de données ailleurs). <span id="maj"></span></p>
   <p class="auteur">Roberto dell'Orco · <span class="courriel" data-u="rdorco" data-d="sporastudio.com"></span> · <a href="a-propos.html">À propos et méthode</a></p>
 </footer>
 
