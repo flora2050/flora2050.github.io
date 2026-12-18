@@ -86,14 +86,30 @@
   </section>
 
   <aside id="palette-col">
-    <h2 class="passo" id="passo-4"><span class="num">4</span> Exportez votre palette</h2>
+    <h2 class="passo" id="passo-4"><span class="num">4</span> Voyez et exportez votre palette</h2>
     <h3>Ma palette <span id="nb-palette"></span></h3>
     <p id="palette-vide" class="note">Vide pour l'instant : ajoutez des plantes à l'étape 3.</p>
     <ol id="palette"></ol>
-    <button id="export" disabled>Exporter en CSV</button>
+    <button id="voir-palette" disabled>Voir la palette</button> <button id="export" disabled>Exporter en CSV</button>
     <p class="note">La palette est gardée dans ce navigateur.</p>
   </aside>
 </main>
+
+<div id="vue-palette" hidden role="dialog" aria-modal="true" aria-labelledby="vp-titre">
+  <div class="vp-boite">
+    <div class="vp-barre">
+      <h2 id="vp-titre">Ma palette</h2>
+      <label>Regrouper par <select id="vp-groupe">
+        <option value="strate">strate</option><option value="floraison">début de floraison</option>
+        <option value="M">humidité du sol</option><option value="R">sol (pH)</option><option value="N">fertilité du sol</option>
+        <option value="L">lumière</option><option value="famille">famille</option></select></label>
+      <button id="vp-garder" hidden>Garder cette palette</button>
+      <button id="vp-lien">Copier le lien</button> <button id="vp-imprimer">Imprimer ou PDF</button> <button id="vp-fermer">× Fermer</button>
+    </div>
+    <p class="note" id="vp-note"></p>
+    <div id="vp-corps"></div>
+  </div>
+</div>
 
 <footer>
   <p>Données : observations <a href="https://www.gbif.org">GBIF</a> depuis 1990 (GBIF.org, DOI en fin de page) ;

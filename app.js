@@ -40,6 +40,8 @@ const USAGES = [
   ['petit', 'Petit développement (≤ 8 m)', s => s[11] > 0 && s[11] <= 80, 'hauteur adulte LEDA ≤ 8 m : petits jardins, cours, pieds d\'immeuble'],
   ['sec', 'Résiste à la sécheresse', (s, u) => (s[4] >= 0 && s[4] <= 35) || u?.n?.[2] <= 60 || u?.p?.[1] === 2, 'humidité EIVE ≤ 3,5, ou présente là où l\'été cumule moins de 60 mm, ou « tolérant » à la sécheresse du sol pour Plaine Commune (Plan Arbre 2030)'],
   ['pollen', 'Sans pollen très allergisant', (s, u) => u?.a !== 2, 'exclut le potentiel allergisant « fort » du RNSA (bouleaux, cyprès, frênes, graminées…)'],
+  ['mellifere', 'Mellifère', (s, u) => u?.m && Math.max(u.m[0], u.m[1]) >= 2, 'intérêt nectar ou pollen ≥ 2 sur 3 dans la Liste de plantes attractives pour les abeilles (Ministère de l\'Agriculture, 2017), pour l\'espèce ou son genre'],
+  ['sanstox', 'Ni toxique ni irritante', (s, u) => !/[134]/.test(u?.t || ''), 'exclut les plantes toxiques par ingestion, irritantes ou phototoxiques de l\'arrêté du 4 septembre 2020 (cours d\'école, crèches, jardins partagés)'],
 ];
 const usagesActifs = new Set();
 // parasites obligatoires et plantes sans chlorophylle (vivent des champignons du sol) : ni plantation ni pépinière
@@ -57,7 +59,9 @@ const RHS = { 'Celtis australis': '28947/celtis-australis', 'Gleditsia triacanth
   'Zelkova serrata': '19206/zelkova-serrata', 'Zelkova carpinifolia': '79372/zelkova-carpinifolia', 'Tilia tomentosa': '18245/tilia-tomentosa',
   'Carpinus ostrya': '12012/ostrya-carpinifolia', 'Ostrya carpinifolia': '12012/ostrya-carpinifolia', 'Quercus cerris': '14246/quercus-cerris',
   'Quercus frainetto': '14253/quercus-frainetto', 'Fraxinus ornus': '7316/fraxinus-ornus' };
-const lienRHS = s => RHS[s[0]] ? ` · <a href="https://www.rhs.org.uk/plants/${RHS[s[0]]}/details" target="_blank" rel="noopener">fiche RHS</a>` : '';
+// pour les autres espèces : la recherche RHS sur le nom latin (les fiches RHS sont sous droits réservés : lien seulement)
+const urlRHS = nom => RHS[nom] ? `https://www.rhs.org.uk/plants/${RHS[nom]}/details` : `https://www.rhs.org.uk/plants/search-results?query=${encodeURIComponent(nom)}`;
+const lienRHS = s => ` · <a href="${urlRHS(s[0])}" target="_blank" rel="noopener">${RHS[s[0]] ? 'fiche RHS' : 'RHS'}</a>`;
 // Guide des essences de Paris (u.g, script/guide_paris.py) : sites de plantation, exposition, sols, dans l'ordre des chaînes 0/1
 const GUIDE_SITES = ['alignement', 'place', 'espaces verts', 'cimetière', 'cœur d’îlot', 'cour d’école', 'forêt urbaine', 'noue et bassin', 'quai et berge', 'espace intermédiaire'];
 const GUIDE_EXPO = ['soleil', 'mi-ombre', 'ombre'], GUIDE_EAU = ['saturé', 'humide', 'frais', 'mésophile', 'sec'];
@@ -77,6 +81,24 @@ function plaineHTML(p) {
     sécheresse du sol ${SEC[p[1]]}${p[2] ? ', résiste à la cavitation' : ''} ; ${RUST[p[3]]} ; engorgement ${IDRO[p[4]] || '–'}
     · <a href="https://plainecommune.fr/fileadmin/user_upload/Portail_Plaine_Commune/2_Projets/Plan_Arbre/Liste_des_essences_pr%C3%A9sum%C3%A9es_adapt%C3%A9es_au_changement_climatique.pdf" target="_blank" rel="noopener">liste 2023</a></div>`;
 }
+// Liste de plantes attractives pour les abeilles, MAA 2017 (u.m, script/mellifere.py) : [nectar 0-3, pollen 0-3, confiance 1-3, floraison 12×0/1, genre, *]
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const points = (v, n = 3) => '●'.repeat(v) + '○'.repeat(n - v);
+function floraison(b) {                       // «avril–juin» ; les floraisons d'hiver passent de décembre à février
+  const on = [...b].map(Number), deb = on.findIndex((x, k) => x && !on[(k + 11) % 12]);
+  if (deb < 0) return on.every(Boolean) ? 'toute l\'année' : '';
+  let fin = deb; while (on[(fin + 1) % 12] && (fin + 1) % 12 !== deb) fin = (fin + 1) % 12;
+  return deb === fin ? MOIS[deb] : `${MOIS[deb]}–${MOIS[fin]}`;
+}
+function melliHTML(m, nom) {
+  return `<div><b>Abeilles</b> : nectar ${points(m[0])}, pollen ${points(m[1])}${floraison(m[3]) ? ` ; floraison ${floraison(m[3])}` : ''}
+    ${m[4] ? `(valeur donnée pour le genre <i>${nom.split(' ')[0]}</i>) ` : ''}${m[5] ? '; peut devenir envahissante dans certains milieux ' : ''}
+    · <a href="https://agriculture.gouv.fr/telecharger/85673" target="_blank" rel="noopener">liste du Ministère de l'Agriculture, 2017</a> (confiance ${points(m[2])})</div>`;
+}
+// arrêté du 4 septembre 2020 (u.t, script/tossiche.py) : 1 toxique par ingestion · 2 pollen allergisant · 3 réactions cutanéomuqueuses · 4 phytophotodermatose
+const TOX = { 1: 'toxique en cas d\'ingestion', 2: 'pollen allergisant', 3: 'irritante pour la peau, les yeux, la bouche', 4: 'brûlures de la peau au soleil après contact' };
+const toxHTML = t => `<div><b>Santé</b> : ${[...t].map(c => TOX[c]).join(' ; ')}
+  · <a href="https://www.legifrance.gouv.fr/search/all?query=SSAP2009553A" target="_blank" rel="noopener">arrêté du 4 septembre 2020</a> (information obligatoire à la vente)</div>`;
 const SANS_ALIGN = new Set(['Toulouse', 'Nantes', 'Strasbourg', 'Metz']);    // inventaires sans la mention alignement
 const villesDe = (u, k) => (u?.v || []).map((x, j) => [VILLES[j][0], x[k]]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
 const PERIODES = { att: 'aujourd\'hui (1981–2010)', ssp370: '2041–2070, réchauffement modéré (SSP3-7.0)', ssp585: '2041–2070, réchauffement fort (SSP5-8.5)' };
@@ -198,6 +220,8 @@ fetch('dati/base.json').then(r => r.json()).then(d => {
   rendPalette(); dessine(); calcule();
   const hp = location.hash.match(/p=(-?\d+)/);                       // fiche partageable : …/#p=79734 (code TAXREF)
   if (hp) { const i = D.specie.findIndex(s => s[9] === +hp[1]); if (i >= 0) afficheFiche(i); }
+  const pp = new URLSearchParams(location.search).get('palette');    // palette partagée : ?palette=79734,-2882803 (TAXREF, ou −GBIF)
+  if (pp) { const codes = pp.split(',').map(Number); vuePalette(D.specie.flatMap((s, i) => codes.includes(s[9]) ? [i] : []), true); }
 });
 function zone(z) {                                                   // une zone = un fichier, gardé en mémoire
   if (!D.zones.has(z)) D.zones.set(z, fetch(`dati/zone/${z}.json`).then(r => r.ok ? r.json() : {}).catch(() => ({})));
@@ -516,6 +540,8 @@ function ligneHTML({ i, n, accord, lim = [] }) {
   if (u.g?.[2].includes('1')) us.push(`<span class="badge ville" title="Guide des essences de Paris : ${pris(u.g[2], GUIDE_SITES).join(', ')}">guide Paris</span>`);
   if (HEMIPARASITES.has(s[0].split(' ')[0])) us.push('<span class="badge limite" title="vit en partie sur les racines d’autres plantes : se sème au pied de ses hôtes (prairies), ne s’achète pas en godet">hémiparasite, semis</span>');
   if (u.a === 2) us.push('<span class="badge pollen" title="potentiel allergisant fort (RNSA)">pollen allergisant</span>');
+  if (/[134]/.test(u.t || '')) us.push(`<span class="badge tox" title="${[...u.t].map(c => TOX[c]).join(' ; ')} (arrêté du 4 septembre 2020)">${u.t.includes('1') ? 'toxique' : 'irritante'}</span>`);
+  if (usagesActifs.has('mellifere') && u.m) us.push(`<span class="badge melli" title="nectar ${u.m[0]}/3, pollen ${u.m[1]}/3${floraison(u.m[3]) ? ', floraison ' + floraison(u.m[3]) : ''}">mellifère</span>`);
   if (lim.length) us.push(`<span class="badge limite" title="${lim.join(' ; ')}">à la limite</span>`);
   if (n < 0) us.push('<span class="badge ana" title="observée dans les sites au climat analogue, pas encore autour du site">site analogue</span>');
   return `<li data-i="${i}"><div class="ligne">${photo}<div>
@@ -682,6 +708,8 @@ async function afficheFiche(i) {
     u.a !== undefined ? `<div><b>Pollen</b> : potentiel allergisant ${ALL[u.a]} (RNSA)</div>` : '',
     u.g ? guideHTML(u.g) : '',
     u.p ? plaineHTML(u.p) : '',
+    u.m ? melliHTML(u.m, s[0]) : '',
+    u.t ? toxHTML(u.t) : '',
   ].join('');
   $('#fiche').innerHTML = `<button class="fermer" id="fermer-fiche">× Fermer</button>
     <div class="fiche-tete">
@@ -714,13 +742,14 @@ function basculePalette(i) {
   if (k >= 0) palette.splice(k, 1);
   else palette.push({ lat: s[0], fr: s[1], fam: s[2], port: [NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(', '), statut: regItSite != null ? `${STATUT_IT[statutIt(i)]} (${nomRegIt()})` : STATUT[s[3]] || s[3], eive: COND.map(c => s[c.i] >= 0 ? s[c.i] / 10 : ''),
                       origine: regionSite || nomRegIt(), clim: D.usi[i]?.n ? `${D.usi[i].n[0]} °C / ${D.usi[i].n[1]} °C / ${D.usi[i].n[2]} mm / ${D.usi[i].n[4]} mm` : '',
-                      ville: D.usi[i]?.c ? villesDe(D.usi[i], 0).map(([v, n]) => `${v} ${n}`).join(', ') : '', recent: D.usi[i]?.c ? villesDe(D.usi[i], 2).map(([v, n]) => `${v} ${n}`).join(', ') : '', pollen: D.usi[i]?.a !== undefined ? ['faible', 'modéré', 'fort'][D.usi[i].a] : '', vl: [...new Set(vivaiLocaux(i).map(x => (D.produttori[x[0]] || [''])[0]))].join(' / ') });
+                      ville: D.usi[i]?.c ? villesDe(D.usi[i], 0).map(([v, n]) => `${v} ${n}`).join(', ') : '', recent: D.usi[i]?.c ? villesDe(D.usi[i], 2).map(([v, n]) => `${v} ${n}`).join(', ') : '', pollen: D.usi[i]?.a !== undefined ? ['faible', 'modéré', 'fort'][D.usi[i].a] : '',
+                      melli: D.usi[i]?.m ? `nectar ${D.usi[i].m[0]}/3, pollen ${D.usi[i].m[1]}/3, ${floraison(D.usi[i].m[3])}` : '', sante: D.usi[i]?.t ? [...D.usi[i].t].map(c => TOX[c]).join(' ; ') : '', vl: [...new Set(vivaiLocaux(i).map(x => (D.produttori[x[0]] || [''])[0]))].join(' / ') });
   localStorage.setItem('palette', JSON.stringify(palette)); rendPalette();
 }
 function rendPalette() {
   $('#nb-palette').textContent = palette.length ? `(${palette.length})` : '';
   $('#palette').innerHTML = palette.map((p, k) => `<li>${p.fr || p.lat} <span>${p.lat}</span> <button data-suppr="${k}" title="Retirer">×</button></li>`).join('');
-  $('#export').disabled = !palette.length;
+  $('#export').disabled = $('#voir-palette').disabled = !palette.length;
   $('#palette-vide').hidden = palette.length > 0;
   majPassi();
 }
@@ -728,10 +757,72 @@ $('#palette').addEventListener('click', e => {
   const k = e.target.dataset.suppr; if (k === undefined) return;
   palette.splice(+k, 1); localStorage.setItem('palette', JSON.stringify(palette)); rendPalette(); calcule();
 });
+// --- vue de la palette : tableau regroupé (strate, floraison, sol, lumière, famille), imprimable et partageable
+let vpListe = [], vpPartagee = false;
+const indicePalette = () => palette.map(p => D.specie.findIndex(s => s[0] === p.lat)).filter(i => i >= 0);
+const strateDe = i => STRATES.find(st => st[3].includes(D.specie[i][10] || '')) || STRATES.at(-1);
+function groupeDe(i, g) {                                            // → [ordre, libellé]
+  const s = D.specie[i];
+  if (g === 'strate') { const st = strateDe(i); return [STRATES.indexOf(st), st[1]]; }
+  if (g === 'famille') return [s[2] || '~', s[2] || 'famille inconnue'];
+  if (g === 'floraison') { const b = D.usi[i]?.m?.[3]; if (!b) return [13, 'floraison non renseignée']; const on = [...b].map(Number);
+    const d = on.findIndex((x, k) => x && !on[(k + 11) % 12]); return d < 0 ? [12, 'toute l\'année'] : [d, `à partir ${/^[ao]/.test(MOIS[d]) ? 'd’' : 'de '}${MOIS[d]}`]; }
+  const c = COND.find(x => x.k === g), v = s[c.i];
+  if (v < 0) return [9, 'non renseigné'];
+  const k = v <= 20 ? 0 : v <= 40 ? 1 : v < 60 ? 2 : v < 80 ? 3 : 4;            // mêmes seuils que mot()
+  return [k, `${c.nom} : ${mot(c, v / 10)}`];
+}
+const vlCourt = v => { const l = (v || '').split(' / ').filter(Boolean);
+  return !l.length ? '–' : l.length <= 2 ? l.join(', ') : `<span title="${l.join(', ')}">${l.slice(0, 2).join(', ')} <b>+${l.length - 2}</b></span>`; };
+const barreFlo = b => b ? `<span class="flo" title="${floraison(b)}">${[...b].map((x, k) => `<i class="${x === '1' ? 'on' : ''}" title="${MOIS[k]}"></i>`).join('')}</span>` : '<span class="meta">–</span>';
+function vuePalette(liste, partagee = false) {
+  vpListe = liste; vpPartagee = partagee;
+  $('#vp-garder').hidden = !partagee;
+  $('#vp-titre').textContent = partagee ? 'Palette partagée' : 'Ma palette';
+  rendVuePalette(); $('#vue-palette').hidden = false; document.body.classList.add('vp-ouverte');
+}
+function rendVuePalette() {
+  const g = $('#vp-groupe').value, groupes = new Map();
+  for (const i of vpListe) { const [o, l] = groupeDe(i, g); if (!groupes.has(l)) groupes.set(l, [o, []]); groupes.get(l)[1].push(i); }
+  const tri = [...groupes].sort((a, b) => a[1][0] < b[1][0] ? -1 : a[1][0] > b[1][0] ? 1 : 0);
+  const cell = (s, c) => s[c.i] >= 0 ? `<td title="${c.nom} ${(s[c.i] / 10).toFixed(1)} (EIVE)">${mot(c, s[c.i] / 10)}</td>` : '<td class="meta">–</td>';
+  const ligne = i => {
+    const s = D.specie[i], u = D.usi[i] || {}, p = palette.find(x => x.lat === s[0]);
+    return `<tr><td><b>${nomCommun(i, s)}</b><br><i>${s[0]}</i> <small class="meta">${s[2] || ''}</small></td>
+      <td>${[NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(', ') || '–'}</td><td>${barreFlo(u.m?.[3])}</td>
+      ${COND.map(c => cell(s, c)).join('')}
+      <td>${u.m ? `nectar ${points(u.m[0])}<br>pollen ${points(u.m[1])}` : '–'}</td>
+      <td>${[u.a === 2 ? 'pollen allergisant' : '', ...[...(u.t || '')].filter(c => c !== '2').map(c => TOX[c])].filter(Boolean).join(' ; ') || '–'}</td>
+      <td>${vlCourt(p?.vl)}</td>
+      <td class="liens">${lienFiche(s)}<br><a href="${urlRHS(s[0])}" target="_blank" rel="noopener">RHS</a></td></tr>`;
+  };
+  $('#vp-note').textContent = `${vpListe.length} plante${vpListe.length > 1 ? 's' : ''}. Sol et lumière : indicateurs écologiques EIVE (milieux où l'espèce pousse spontanément). `
+    + `Floraison : liste des plantes attractives pour les abeilles (Ministère de l'Agriculture, 2017), connue pour ${vpListe.filter(i => D.usi[i]?.m).length} plante(s) sur ${vpListe.length}.`;
+  $('#vp-corps').innerHTML = tri.map(([l, [, is]]) => `<h3>${l} <small>· ${is.length}</small></h3>
+    <table class="vp"><colgroup><col class="c-pl"><col class="c-port"><col class="c-flo"><col span="4" class="c-eive"><col class="c-ab"><col class="c-sante"><col class="c-vl"><col class="c-liens"></colgroup>
+    <thead><tr><th>Plante</th><th>Port</th><th>Floraison<br><span class="flo mois">${'JFMAMJJASOND'.split('').map(m => `<i>${m}</i>`).join('')}</span></th>${COND.map(c => `<th>${c.nom}</th>`).join('')}<th>Abeilles</th><th>Santé</th><th>${regItSite != null ? 'Pépinières' : 'Végétal local'}</th><th>Fiches</th></tr></thead>
+    <tbody>${is.map(ligne).join('')}</tbody></table>`).join('');
+}
+const fermeVue = () => { $('#vue-palette').hidden = true; document.body.classList.remove('vp-ouverte'); };
+$('#voir-palette').addEventListener('click', () => vuePalette(indicePalette()));
+$('#vp-groupe').addEventListener('change', rendVuePalette);
+$('#vp-fermer').addEventListener('click', fermeVue);
+$('#vue-palette').addEventListener('click', e => { if (e.target.id === 'vue-palette') fermeVue(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#vue-palette').hidden) fermeVue(); });
+$('#vp-imprimer').addEventListener('click', () => window.print());
+$('#vp-lien').addEventListener('click', async e => {
+  const url = `${location.origin}${location.pathname}?palette=${vpListe.map(i => D.specie[i][9]).join(',')}${location.hash}`;
+  try { await navigator.clipboard.writeText(url); e.target.textContent = '✓ Lien copié'; } catch { prompt('Lien de la palette :', url); }
+  setTimeout(() => e.target.textContent = 'Copier le lien', 2500);
+});
+$('#vp-garder').addEventListener('click', () => {
+  for (const i of vpListe) if (!dansPalette(D.specie[i][0])) basculePalette(i);
+  vuePalette(indicePalette()); calcule();
+});
 $('#export').addEventListener('click', () => {
   const t = [['Nom latin', 'Nom français', 'Famille', 'Port, hauteur', 'Statut', ...COND.map(c => c.nom + ' (EIVE)'), 'Région d\'origine', 'Producteurs Végétal local (cette origine)',
-              'Climat supporté (été max / hiver min / trimestre sec / bilan estival)', 'Arbres plantés par ville', 'Plantations récentes par ville', 'Potentiel allergisant (RNSA)'],
-             ...palette.map(p => [p.lat, p.fr, p.fam, p.port || '', p.statut, ...p.eive, p.origine || '', p.vl, p.clim || '', p.ville || '', p.recent || '', p.pollen || ''])];
+              'Climat supporté (été max / hiver min / trimestre sec / bilan estival)', 'Arbres plantés par ville', 'Plantations récentes par ville', 'Potentiel allergisant (RNSA)', 'Abeilles (MAA 2017)', 'Santé (arrêté du 4/9/2020)', 'RHS'],
+             ...palette.map(p => [p.lat, p.fr, p.fam, p.port || '', p.statut, ...p.eive, p.origine || '', p.vl, p.clim || '', p.ville || '', p.recent || '', p.pollen || '', p.melli || '', p.sante || '', urlRHS(p.lat)])];
   const csv = '﻿' + t.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); exporte = true; majPassi(); a.download = 'palette-vegetale.csv'; a.click();
 });
