@@ -36,11 +36,17 @@ const USAGES = [
   ['alignement', 'Arbre d\'alignement', (s, u) => u?.c?.[2] >= 50, 'planté en alignement (≥ 50 arbres de rue) à Paris, Bordeaux, Rennes ou Lyon'],
   ['ville', 'Arbre de ville', (s, u) => u?.c?.[0] >= 2, 'planté (≥ 30 arbres) dans au moins 2 des 8 villes'],
   ['recent', 'Planté récemment en ville', (s, u) => u?.c?.[3] >= 100, 'au moins 100 jeunes arbres ou plantations depuis 2015 dans les inventaires'],
+  ['guide', 'Guide des essences de Paris', (s, u) => u?.g?.[2].includes('1'), 'retenu par le Guide des essences de la Ville de Paris pour au moins un site de plantation'],
   ['petit', 'Petit développement (≤ 8 m)', s => s[11] > 0 && s[11] <= 80, 'hauteur adulte LEDA ≤ 8 m : petits jardins, cours, pieds d\'immeuble'],
-  ['sec', 'Résiste à la sécheresse', (s, u) => (s[4] >= 0 && s[4] <= 35) || u?.n?.[2] <= 60, 'humidité EIVE ≤ 3,5 ou présente là où l\'été cumule moins de 60 mm'],
+  ['sec', 'Résiste à la sécheresse', (s, u) => (s[4] >= 0 && s[4] <= 35) || u?.n?.[2] <= 60 || u?.p?.[1] === 2, 'humidité EIVE ≤ 3,5, ou présente là où l\'été cumule moins de 60 mm, ou « tolérant » à la sécheresse du sol pour Plaine Commune (Plan Arbre 2030)'],
   ['pollen', 'Sans pollen très allergisant', (s, u) => u?.a !== 2, 'exclut le potentiel allergisant « fort » du RNSA (bouleaux, cyprès, frênes, graminées…)'],
 ];
 const usagesActifs = new Set();
+// parasites obligatoires et plantes sans chlorophylle (vivent des champignons du sol) : ni plantation ni pépinière
+const NON_PLANTABLES = new Set(['Viscum', 'Loranthus', 'Arceuthobium', 'Cuscuta', 'Orobanche', 'Phelipanche', 'Lathraea', 'Cytinus', 'Cynomorium',
+  'Monotropa', 'Hypopitys', 'Neottia', 'Epipogium', 'Limodorum', 'Corallorhiza']);
+// hémiparasites : vivent en partie sur les racines d'autres plantes ; se sèment au pied de leurs hôtes, ne s'achètent pas en godet
+const HEMIPARASITES = new Set(['Rhinanthus', 'Melampyrum', 'Euphrasia', 'Odontites', 'Pedicularis', 'Thesium', 'Bartsia', 'Bellardia', 'Parentucellia', 'Tozzia']);
 // inventaires (même ordre que script/usi.py) ; « récent » selon la ville : null = pas de donnée
 const VILLES = [['Paris', 'arbres « jeunes »'], ['Bordeaux', 'plantés depuis 2015'], ['Rennes', null],
                 ['Toulouse', 'stade « jeune »'], ['Nantes', 'moins de 20 ans'], ['Strasbourg', null],
@@ -52,6 +58,25 @@ const RHS = { 'Celtis australis': '28947/celtis-australis', 'Gleditsia triacanth
   'Carpinus ostrya': '12012/ostrya-carpinifolia', 'Ostrya carpinifolia': '12012/ostrya-carpinifolia', 'Quercus cerris': '14246/quercus-cerris',
   'Quercus frainetto': '14253/quercus-frainetto', 'Fraxinus ornus': '7316/fraxinus-ornus' };
 const lienRHS = s => RHS[s[0]] ? ` · <a href="https://www.rhs.org.uk/plants/${RHS[s[0]]}/details" target="_blank" rel="noopener">fiche RHS</a>` : '';
+// Guide des essences de Paris (u.g, script/guide_paris.py) : sites de plantation, exposition, sols, dans l'ordre des chaînes 0/1
+const GUIDE_SITES = ['alignement', 'place', 'espaces verts', 'cimetière', 'cœur d’îlot', 'cour d’école', 'forêt urbaine', 'noue et bassin', 'quai et berge', 'espace intermédiaire'];
+const GUIDE_EXPO = ['soleil', 'mi-ombre', 'ombre'], GUIDE_EAU = ['saturé', 'humide', 'frais', 'mésophile', 'sec'];
+const GUIDE_TAILLE = { P: 'petit', M: 'moyen', G: 'grand' }, GUIDE_IND = { R: 'indigène d’Île-de-France', N: 'indigène en France', E: 'exotique', H: 'horticole' };
+const pris = (bits, noms) => noms.filter((_, k) => bits[k] === '1');
+function guideHTML(g) {
+  const sites = pris(g[2], GUIDE_SITES), pdf = g[6] ? `https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/fiches-essences-du-guide-des-essences-de-paris/files/${g[6]}` : '';
+  return `<div><b>Guide des essences de Paris</b> : ${sites.length ? `à planter en ${sites.join(', ')}` : '<b>déconseillé</b> par la Ville'} ;
+    ${[GUIDE_TAILLE[g[0]] && `développement ${GUIDE_TAILLE[g[0]]}`, g[1] && `port ${g[1].toLowerCase()}`, GUIDE_IND[g[5]]].filter(Boolean).join(', ')} ;
+    exposition ${pris(g[3], GUIDE_EXPO).join(', ') || '–'} ; sols ${pris(g[4], GUIDE_EAU).join(', ') || '–'}${g[7].length ? ` ; aussi ${g[7].join(', ')}` : ''}${pdf ? ` · <a href="${pdf}" target="_blank" rel="noopener">fiche PDF</a>` : ''}</div>`;
+}
+// Plaine Commune, Plan Arbre 2030 : liste des essences présumées adaptées au changement climatique (u.p, script/plaine_commune.py)
+function plaineHTML(p) {
+  const SEC = ['modérément sensible', 'modérément tolérant', 'tolérant'], RUST = ['peu rustique', 'modérément rustique', 'très rustique'],
+        IDRO = ['sensible', 'modérément sensible', 'modérément tolérant', 'tolérant'];
+  return `<div><b>Plaine Commune, essences adaptées au changement climatique</b>${p[0] === 'd' ? ' (« idées pour demain », disponibilité à vérifier)' : ''} :
+    sécheresse du sol ${SEC[p[1]]}${p[2] ? ', résiste à la cavitation' : ''} ; ${RUST[p[3]]} ; engorgement ${IDRO[p[4]] || '–'}
+    · <a href="https://plainecommune.fr/fileadmin/user_upload/Portail_Plaine_Commune/2_Projets/Plan_Arbre/Liste_des_essences_pr%C3%A9sum%C3%A9es_adapt%C3%A9es_au_changement_climatique.pdf" target="_blank" rel="noopener">liste 2023</a></div>`;
+}
 const SANS_ALIGN = new Set(['Toulouse', 'Nantes', 'Strasbourg', 'Metz']);    // inventaires sans la mention alignement
 const villesDe = (u, k) => (u?.v || []).map((x, j) => [VILLES[j][0], x[k]]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
 const PERIODES = { att: 'aujourd\'hui (1981–2010)', ssp370: '2041–2070, réchauffement modéré (SSP3-7.0)', ssp585: '2041–2070, réchauffement fort (SSP5-8.5)' };
@@ -125,7 +150,7 @@ $('#ports').addEventListener('click', e => {
   e.target.classList.toggle('on', portsActifs.has(k)); majCompat(); calcule();
 });
 // usages « arbre » (inventaires des villes) : seulement arbres et arbustes ; un port herbacé les rend sans objet, et inversement
-const LIGNEUX = new Set(['arbre', 'arbuste']), USAGES_ARBRE = new Set(['alignement', 'ville', 'recent']);
+const LIGNEUX = new Set(['arbre', 'arbuste']), USAGES_ARBRE = new Set(['alignement', 'ville', 'recent', 'guide']);
 function majCompat() {
   const usArbre = [...usagesActifs].some(u => USAGES_ARBRE.has(u)), portHerbe = [...portsActifs].some(p => !LIGNEUX.has(p));
   for (const b of $('#ports').children) {
@@ -280,14 +305,16 @@ async function calcule() {
   let aRisque = 0, nLim = 0;
   const sansLim = f && $('#limite')?.checked;
   const actives = COND.filter(c => etat[c.k].on);
+  const reglees = new Set(actives.filter(c => etat[c.k].v !== c.def).map(c => c.k));   // curseurs déplacés : seuls à compter pour l'ordre
   const seulInd = $('#indigenes').checked, seulVL = $('#vl').checked, minObs = $('#rares').checked ? 3 : 1;
   const lignes = [];
   const usages = USAGES.filter(u => usagesActifs.has(u[0]));
   const pool = [];                                                   // réserve des cartes : tous ports, toute lumière
-  let nMasq = 0;
+  let nMasq = 0, nParas = 0;
   for (const [i, n] of obs) {
     const s = D.specie[i], u = D.usi[i];
     if (masquees.has(s[0])) { nMasq++; continue; }                  // retirée à la main : ni liste ni cartes
+    if (NON_PLANTABLES.has(s[0].split(' ')[0])) { nParas++; continue; }   // parasites : ne se plantent pas
     const portOK = !portsActifs.size || portsActifs.has(s[10]);
     if (Math.abs(n) < minObs || (seulInd && !indigeneIci(i)) || (seulVL && !vivaiLocaux(i).length)) continue;
     if (usages.some(x => !x[2](s, u))) continue;
@@ -300,14 +327,14 @@ async function calcule() {
       const d = v < 0 ? 1.5 : Math.abs(v / 10 - etat[c.k].v);     // valeur inconnue : pénalité modérée
       if (c.k === 'L' && d > TOL) { lumiereOK = false; continue; }  // les cartes choisissent leur propre lumière
       if (d > TOL) { ok = false; break; }
-      ecart += d;
+      if (reglees.has(c.k)) ecart += d;
     }
     if (!ok) continue;
     pool.push({ i, n, lim });
     if (!lumiereOK || !portOK) continue;
-    const accord = actives.length ? 1 - ecart / actives.length / TOL : 1;
+    const accord = reglees.size ? 1 - ecart / reglees.size / TOL : 1;      // valeurs par défaut : pas une information sur le site
     if (lim.length) nLim++;
-    lignes.push({ i, n, accord, lim, rang: accord * 0.7 + Math.min(1, Math.log10(Math.abs(n)) / 3) * 0.3 - (n < 0 ? 0.1 : 0) - (lim.length ? 0.15 : 0) });     // en 2050, les espèces solides d'abord
+    lignes.push({ i, n, accord, lim, rang: accord * 0.7 + Math.min(1, Math.log10(Math.abs(n)) / 4) * 0.3 - (n < 0 ? 0.1 : 0) - (lim.length ? 0.15 : 0) });     // en 2050, les espèces solides d'abord
   }
   lignes.sort((a, b) => b.rang - a.rang);
   const nVL = lignes.filter(l => vivaiLocaux(l.i).length).length, nAna = lignes.filter(l => l.n < 0).length;
@@ -319,6 +346,7 @@ async function calcule() {
   const notes = [];
   if (ville && seulInd) notes.push('Beaucoup d\'arbres de ville sont introduits (sophora, micocoulier, platane…) : décochez « Espèces indigènes seulement » pour les voir.');
   if (usagesActifs.has('sec') && etat.M.on && etat.M.v >= 6.5) notes.push('« Résiste à la sécheresse » avec un sol humide : restent les espèces de sols frais présentes aussi là où l\'été est sec (moins de 60 mm).');
+  if (nParas) notes.push(`${nParas} plante${nParas > 1 ? 's' : ''} parasite${nParas > 1 ? 's' : ''} écartée${nParas > 1 ? 's' : ''} (gui, orobanches, cuscutes…) : elles ne se plantent pas et ne se trouvent pas en pépinière.`);
   if (ville && regItSite != null) notes.push('Les usages « arbre de ville » viennent des inventaires de huit villes françaises.');
   $('#note-usages').hidden = !notes.length;
   $('#note-usages').textContent = notes.join(' ');
@@ -385,6 +413,7 @@ async function sinergies() {
 }
 const phi = (S, a, b) => S.get(a)?.get(b) ?? S.get(b)?.get(a) ?? 0;
 const genre = i => D.specie[i][0].split(' ')[0];
+
 // genres frappés par un pathogène majeur en France : déconseillés en charpente, signalés dans la carte
 const SANITAIRE = { Fraxinus: 'chalarose du frêne', Ulmus: 'graphiose de l\'orme', Buxus: 'pyrale du buis', Platanus: 'chancre coloré', Aesculus: 'mineuse du marronnier' };
 // une carte : la graine (la plante la mieux adaptée de son rôle), puis à chaque place la plante la plus liée au groupe
@@ -484,6 +513,8 @@ function ligneHTML({ i, n, accord, lim = [] }) {
   if (u.c?.[2] >= 50) us.push(`<span class="badge ville" title="Alignement : ${tip(1)}">alignement</span>`);
   else if (u.c?.[0] >= 2) us.push(`<span class="badge ville" title="Arbres plantés : ${tip(0)}">arbre de ville</span>`);
   if (usagesActifs.has('recent') && u.c?.[3]) us.push(`<span class="badge ville" title="Plantations récentes">récent : ${villesDe(u, 2).slice(0, 3).map(([v]) => v).join(', ')}</span>`);
+  if (u.g?.[2].includes('1')) us.push(`<span class="badge ville" title="Guide des essences de Paris : ${pris(u.g[2], GUIDE_SITES).join(', ')}">guide Paris</span>`);
+  if (HEMIPARASITES.has(s[0].split(' ')[0])) us.push('<span class="badge limite" title="vit en partie sur les racines d’autres plantes : se sème au pied de ses hôtes (prairies), ne s’achète pas en godet">hémiparasite, semis</span>');
   if (u.a === 2) us.push('<span class="badge pollen" title="potentiel allergisant fort (RNSA)">pollen allergisant</span>');
   if (lim.length) us.push(`<span class="badge limite" title="${lim.join(' ; ')}">à la limite</span>`);
   if (n < 0) us.push('<span class="badge ana" title="observée dans les sites au climat analogue, pas encore autour du site">site analogue</span>');
@@ -649,6 +680,8 @@ async function afficheFiche(i) {
       + VILLES.map(([v, def], j) => u.v[j][0] ? `<tr><td>${v}</td><td>${u.v[j][0]}</td><td>${SANS_ALIGN.has(v) ? '–' : u.v[j][1]}</td><td title="${def || 'pas de date de plantation'}">${def ? u.v[j][2] : '–'}</td></tr>` : '').join('')
       + `</table><small>Récents : ${VILLES.filter(x => x[1]).map(([v, d]) => `${v} ${d}`).join(' ; ')}. – = donnée absente.</small></div>` : '',
     u.a !== undefined ? `<div><b>Pollen</b> : potentiel allergisant ${ALL[u.a]} (RNSA)</div>` : '',
+    u.g ? guideHTML(u.g) : '',
+    u.p ? plaineHTML(u.p) : '',
   ].join('');
   $('#fiche').innerHTML = `<button class="fermer" id="fermer-fiche">× Fermer</button>
     <div class="fiche-tete">

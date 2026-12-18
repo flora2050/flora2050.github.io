@@ -206,3 +206,6 @@ button.lien:hover { background: none; }
 .soutien { margin: 1rem 0 .4rem; font-size: .9rem; color: var(--texte); display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
 .bouton-soutien { display: inline-block; padding: .35rem .9rem; border-radius: 99px; background: var(--vert); color: #fff !important; text-decoration: none; font-weight: 600; white-space: nowrap; }
 .bouton-soutien:hover { background: #2f5529; }
+/* étiquette bêta du titre */
+h1 a.beta { display: inline-block; vertical-align: middle; margin-left: .3rem; padding: .05rem .45rem; border: 1px solid #b5782a; border-radius: 99px;
+  color: #b5782a; font-size: .8rem; font-weight: 600; letter-spacing: .03em; text-decoration: none; }

@@ -21,6 +21,10 @@
   .ville ol { margin: 0; padding-left: 1.2rem; }
   .ville li { margin: .1rem 0; }
   .ville .strat { border-left: 3px solid var(--vert-clair); padding-left: .6rem; }
+  .ville ul.docs { list-style: none; padding: 0; margin: .3rem 0; font-size: .86rem; }
+  .ville ul.docs li { margin: .25rem 0; }
+  .ville .docs .type { display: inline-block; min-width: 4.6rem; font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; color: var(--doux); }
+  .ville .docs .type.essences { color: var(--vert); font-weight: 600; }
   .r3 { display: grid; grid-template-columns: 4.2rem 1fr 2.6rem; gap: .2rem .4rem; align-items: center; }
   .j10 { position: relative; height: .55rem; background: var(--fond); border-radius: 99px; overflow: hidden; }
   .j10 i { position: absolute; inset: 0 auto 0 0; background: var(--vert); border-radius: 99px; }
@@ -53,7 +57,7 @@
 </head>
 <body>
 <header>
-  <div class="testata"><h1><a href="./" style="color:inherit;text-decoration:none">Flora2050</a></h1>
+  <div class="testata"><h1><a href="./" style="color:inherit;text-decoration:none">Flora2050</a> <a class="beta" href="a-propos.html#beta" title="Site en version bêta : données et choix en cours de vérification">bêta</a></h1>
   <nav class="pages" aria-label="Pages"><a href="./">Palette d'un site</a><a href="villes.html" aria-current="page">Les arbres des villes</a><a href="coupe.html">Coupe de rue</a><a href="a-propos.html">À propos et méthode</a></nav></div>
   <p>Ce que plantent dix-huit villes de France, d'Italie et d'Europe, ville par ville : leurs essences principales, ce qu'elles plantent aujourd'hui, leur stratégie, et les villes qui ont déjà le climat de votre ville en 2050.</p>
 </header>
@@ -152,6 +156,64 @@ function climatHTML() {
     <button class="choisir" id="choisir-ana">Comparer avec ces villes</button></div>
     <p class="note">Ce que ces villes plantent aujourd'hui donne une idée de ce qui pourra pousser demain dans la vôtre. Climat : CHELSA 1981–2010 et 2041–2070 (moyenne de 5 modèles), comme dans la palette.</p>` : ''}`;
 }
+// documents de référence par ville : [type, titre, lien] ; types : plan (stratégie), essences (guide, liste ou palette), données (inventaire)
+const DOCS = {
+  Paris: [['essences', 'Guide des essences de Paris (200 fiches, avec le Cerema)', 'https://www.paris.fr/pages/le-guide-des-essences-de-paris-23771'],
+          ['plan', 'Plan Arbre', 'https://www.paris.fr/arbres'], ['données', 'Les arbres (opendata.paris.fr)', 'https://opendata.paris.fr/explore/dataset/les-arbres/']],
+  Lyon: [['plan', 'Plan Canopée (2019)', 'https://www.nature-en-ville.com/sites/nature-en-ville/files/document/2021-12/plan-canopee-2019.pdf'],
+         ['essences', 'Charte des espaces publics, fiches « Renaturer » (outil de choix, 352 essences)', 'https://labdesespacespublics.grandlyon.com/app/uploads/2024/01/CEP-Fiches_Renaturer-DEF_compressed.pdf'],
+         ['essences', 'Palette végétale, rencontre du LAB des espaces publics (2024)', 'https://labdesespacespublics.grandlyon.com/app/uploads/2024/07/PPT-Palette-vegetale-vf.pdf'],
+         ['données', 'Arbres d’alignement (data.grandlyon.com)', 'https://data.grandlyon.com/portail/fr/jeux-de-donnees/arbres-alignement-metropole-lyon/info']],
+  Bordeaux: [['plan', 'Plantons 1 million d’arbres, dossier de presse 2025', 'https://www.bordeaux-metropole.fr/sites/MET-BXMETRO-DRUPAL/files/2025-07/DP-Juillet2025_1MArbres_.pdf'],
+             ['essences', 'Guide de plantation (avril 2025)', 'https://www.bordeaux-metropole.fr/sites/MET-BXMETRO-DRUPAL/files/2025-04/GuidePlantation_avril2025.pdf'],
+             ['essences', 'Outil Sésame Bordeaux Métropole (250 essences), notice', 'https://www.bordeaux-metropole.fr/sites/MET-BXMETRO-DRUPAL/files/2025-11/Notice_Sesame_BordeauxMetropole.pdf'],
+             ['données', 'Arbres (opendata.bordeaux-metropole.fr)', 'https://opendata.bordeaux-metropole.fr/explore/dataset/ec_arbre_p/']],
+  Toulouse: [['plan', 'Plan arbres', 'https://metropole.toulouse.fr/mon-environnement/nature-et-climat/nature-en-ville/un-plan-arbres-pour-vegetaliser-la-ville'],
+             ['essences', 'Palette végétale du PLUi-H (2024)', 'https://metropole.toulouse.fr/sites/toulouse-fr/files/2024-06/plui-h_3b_anx2_palette_vegetale.pdf'],
+             ['données', 'Arbres urbains (data.toulouse-metropole.fr)', 'https://data.toulouse-metropole.fr/explore/dataset/arbres-urbains/']],
+  Nantes: [['plan', 'Charte métropolitaine des arbres (2024)', 'https://metropole.nantes.fr/actualites/2024/environnement-nature/charte-des-arbres'],
+           ['données', 'Patrimoine arboré (data.nantesmetropole.fr)', 'https://data.nantesmetropole.fr/explore/dataset/244400404_patrimoine-arbore-nantes-metropole/']],
+  Strasbourg: [['plan', 'Plan Canopée', 'https://www.strasbourg.eu/fr/plan-canopee'],
+               ['plan', 'Cahier de prescriptions pour la protection des arbres (2024)', 'https://www.strasbourg.eu/documents/d/strasbourg.eu/cahier-de-prescriptions-protection-des-arbres-01072024_imp'],
+               ['données', 'Patrimoine arboré (data.strasbourg.eu)', 'https://data.strasbourg.eu/explore/dataset/patrimoine_arbore/']],
+  Rennes: [['plan', 'Laboratoire RENNAT (2025)', 'https://unidivers.fr/rennes-laboratoire-arbres-ville-changement-climatique-rennat/'],
+           ['données', 'Arbres (data.rennesmetropole.fr)', 'https://data.rennesmetropole.fr/explore/dataset/arbre/']],
+  Metz: [['essences', 'Étude Sésame, Cerema et Ville de Metz (85 essences)', 'https://metz.fr/fichiers/2019/12/02/SESAME_Etude_complete.pdf'],
+         ['données', 'Arbres urbains de l’Eurométropole (CSV)', 'https://si.eurometropolemetz.eu/fiches/opendata/agd/arbres_urbains_eurometropolemetz.csv']],
+  Milano: [['plan', 'ForestaMi', 'https://www.comune.milano.it/en/-/verde.-nasce-il-fondo-forestami-obiettivo-3-milioni-di-alberi-entro-il-2030'],
+           ['plan', 'Piano del Verde, sintesi (VAS)', 'https://www.comune.milano.it/documents/20118/7502257/03_Sintesi_del_Piano_del_Verde_VAS.pdf/c53784f6-a2aa-0811-c213-371ecc3ead7f'],
+           ['essences', 'Città metropolitana, liste d’espèces pour le boisement (2022)', 'https://opencms10.cittametropolitana.mi.it/export/sites/default/ambiente/news/2022/ALLEGATO_4_elenco-specie.pdf'],
+           ['données', 'Alberi (dati.comune.milano.it)', 'https://dati.comune.milano.it/dataset/ds2484_infogeo_alberi_localizzazione']],
+  Bologna: [['essences', 'Regolamento del verde pubblico e privato, allegato 1 : espèces (2024)', 'https://sit.comune.bologna.it/alfresco/d/d/workspace/SpacesStore/112fb4ff-d780-41ec-ae4d-13790d6965c6/RE_Allegato_Regolamento%20verde%20pubblico%20e%20privato_VAR1_appr.pdf'],
+            ['plan', 'Piano del verde, présentation ISPRA (2025)', 'https://www.isprambiente.gov.it/files2025/eventi/piani-verde/comune-bologna-1.pdf/@@download/file/Comune%20Bologna%20(1).pdf'],
+            ['données', 'Alberi (opendata.comune.bologna.it)', 'https://opendata.comune.bologna.it/explore/dataset/alberi-manutenzioni/']],
+  Torino: [['plan', 'Piano strategico dell’infrastruttura verde (2020)', 'https://servizi.comune.torino.it/consiglio/prg/documenti1/atti/allegati/202002957_1tc.pdf'],
+           ['données', 'Alberate (aperto.comune.torino.it)', 'https://aperto.comune.torino.it/dataset/alberate']],
+  Vienne: [['essences', 'Straßenbaumsortiment : essences d’alignement de la Ville', 'https://www.wien.gv.at/umwelt/baumsortiment'],
+           ['plan', 'Smart Klima City Strategie, adaptation', 'https://www.wien.gv.at/spezial/smartklimacitystrategie/zielbereiche/anpassung-an-den-klimawandel/'],
+           ['données', 'Stadtbäume et Baumkataster', 'https://www.wien.gv.at/umwelt/stadtbaeume']],
+  Berlin: [['essences', 'GALK-Straßenbaumliste (conférence allemande des services des jardins)', 'https://strassenbaumliste.galk.de/'],
+           ['essences', 'Straßenbaumtest Berlin', 'https://www.berlin.de/sen/uvk/natur-und-gruen/stadtgruen/stadtbaeume/strassenbaumtest-berlin/'],
+           ['plan', 'Stadtbäume für Berlin', 'https://www.berlin.de/sen/uvk/natur-und-gruen/stadtgruen/stadtbaeume/stadtbaumkampagne/die-kampagne/'],
+           ['données', 'Baumbestand (WFS du Geoportal Berlin)', 'https://gdi.berlin.de/services/wfs/baumbestand?REQUEST=GetCapabilities&SERVICE=WFS']],
+  Londres: [['essences', 'Tree Species Selection for Green Infrastructure (TDAG)', 'https://www.tdag.org.uk/tree-species-selection-for-green-infrastructure.html'],
+            ['plan', 'Trees and woodlands, London Urban Forest Plan', 'https://www.london.gov.uk/programmes-strategies/environment-and-climate-change/parks-green-spaces-and-biodiversity/trees-and-woodlands'],
+            ['données', 'Local authority maintained trees (London Datastore)', 'https://data.london.gov.uk/dataset/local-authority-maintained-trees']],
+  Barcelone: [['plan', 'Pla director de l’arbrat 2017–2037', 'https://ajuntament.barcelona.cat/ecologiaurbana/en/what-we-do-and-why/urban-greenery-and-biodiversity/tree-master-plan'],
+              ['essences', 'Selecció d’espècies en l’arbrat viari', 'https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/90277/1/3265.pdf'],
+              ['données', 'Arbrat viari (opendata-ajuntament.barcelona.cat)', 'https://opendata-ajuntament.barcelona.cat/data/ca/dataset/arbrat-viari']],
+  Zurich: [['plan', 'Fachplanung Stadtbäume', 'https://www.stadt-zuerich.ch/de/umwelt-und-energie/natur/stadtbaeume/fachplanung-stadtbaeume.html'],
+           ['plan', 'Strassenbaumkonzept (2026)', 'https://www.stadt-zuerich.ch/de/umwelt-und-energie/natur/stadtbaeume/strassenbaumkonzept.html'],
+           ['essences', 'Standards Stadträume : arbres et Strassenbaumliste', 'https://www.stadt-zuerich.ch/misc/de/standards-stadtraeume/elementkatalog-auswahl/vegetation/baeume_baumscheiben.html'],
+           ['données', 'Baumkataster (data.stadt-zuerich.ch)', 'https://data.stadt-zuerich.ch/dataset/geo_baumkataster']],
+  Copenhague: [['plan', 'Recensement des arbres au 1er janvier 2026', 'https://www.kk.dk/sites/default/files/2026-06/24.06.26%20-%20Notat%20om%20Opg%C3%B8relse%20over%20tr%C3%A6er%20pr.%201.%20januar%202026.pdf'],
+               ['données', 'Træer, arbres de la commune (opendata.dk)', 'https://www.opendata.dk/city-of-copenhagen/trae-basis-kommunale-traeer']],
+  Amsterdam: [['plan', 'Groenvisie 2020–2050', 'https://www.amsterdamsebos.nl/publish/pages/1021275/groenvisie_2020-2050_19012021.pdf'],
+              ['données', 'Bomen (api.data.amsterdam.nl)', 'https://api.data.amsterdam.nl/v1/docs/datasets/bomen.html']],
+};
+const TYPE_DOC = { essences: 'essences', plan: 'plan', 'données': 'données' };
+const docsHTML = nom => (DOCS[nom] || []).length ? `<h3>Documents de référence</h3><ul class="docs">${[...DOCS[nom]].sort((a, b) => ['essences', 'plan', 'données'].indexOf(a[0]) - ['essences', 'plan', 'données'].indexOf(b[0]))
+  .map(([t, l, u]) => `<li><span class="type ${t === 'données' ? 'donnees' : t}">${TYPE_DOC[t]}</span> <a href="${u}" target="_blank" rel="noopener">${l}</a></li>`).join('')}</ul>` : '';
 function carteVille(v) {
   const nom = D.villes[v], t = D.tot[v][0], esp = groupe(v, e => e[0], 0), gen = groupe(v, e => e[0].split(' ')[0], 0), fam = groupe(v, e => e[2] || '?', 0);
   const nomFr = Object.fromEntries(D.especes.map(e => [e[0], e[1]]));
@@ -167,6 +229,7 @@ function carteVille(v) {
     <h3>Ce qu’elle plante aujourd’hui</h3>${rec.length ? `<ol>${rec.map(([n, x]) => `<li>${nomFr[n] || `<i>${n}</i>`} <span class="note">${pcT(pc(x, D.tot[v][2]))}</span></li>`).join('')}</ol><p class="note">${m.rec} : ${fmt(D.tot[v][2])} arbres</p>` : '<p class="note">L’inventaire ne donne pas l’âge ni la date de plantation.</p>'}
     <h3>Diversité (règle 10-20-30)</h3><div class="r3">${r3}</div>
     ${txt ? `<h3>Stratégie</h3><p class="strat">${txt} <a href="${url}" target="_blank" rel="noopener">source</a></p>` : ''}
+    ${docsHTML(nom)}
   </article>`;
 }
 
