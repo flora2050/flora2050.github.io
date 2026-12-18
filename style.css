@@ -6,6 +6,11 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 header { padding: 1rem 1.5rem .5rem; }
+header .testata { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
+nav.pages { display: flex; flex-wrap: wrap; gap: .4rem; }
+nav.pages a { padding: .3rem .85rem; border: 1px solid var(--trait); border-radius: 99px; background: var(--carte); color: var(--vert); text-decoration: none; font-size: .92rem; }
+nav.pages a:hover { border-color: var(--vert); }
+nav.pages a[aria-current] { background: var(--vert); border-color: var(--vert); color: #fff; }
 header h1 { margin: 0; font-size: 1.6rem; color: var(--vert); letter-spacing: .01em; }
 header p { margin: .3rem 0 0; color: var(--doux); max-width: 60rem; }
 main { display: grid; grid-template-columns: minmax(300px, 380px) 1fr minmax(240px, 300px); gap: 1rem; padding: .5rem 1.5rem 1rem; align-items: start; }
@@ -68,6 +73,7 @@ footer a { color: var(--vert); }
 .puces { display: flex; flex-wrap: wrap; gap: .35rem; }
 .puce { font-size: .82rem; padding: .2rem .55rem; border-radius: 99px; border-color: var(--trait); color: var(--texte); }
 .puce.on { background: var(--vert); border-color: var(--vert); color: #fff; }
+.puce:disabled { opacity: .4; cursor: not-allowed; }
 .recherche { position: relative; z-index: 1100;   /* sopra i controlli di Leaflet (1000) */ max-width: 34rem; margin-top: .7rem; }
 .recherche input { font-size: 1rem; padding: .55rem .8rem; border: 1.5px solid var(--vert); border-radius: 8px; width: 100%; }
 #fiche { border: 1.5px solid var(--ocre); border-radius: 10px; padding: 1rem; margin-bottom: 1rem; position: relative; background: #fffdf8; }

@@ -120,10 +120,23 @@ $('#conditions').addEventListener('input', e => {
 majCond();
 $('#ports').innerHTML = PORTS.map(([k, l]) => `<button class="puce" data-port="${k}">${l}</button>`).join('');
 $('#ports').addEventListener('click', e => {
-  const k = e.target.dataset.port; if (k === undefined) return;
+  const k = e.target.dataset.port; if (k === undefined || e.target.disabled) return;
   portsActifs.has(k) ? portsActifs.delete(k) : portsActifs.add(k);
-  e.target.classList.toggle('on', portsActifs.has(k)); calcule();
+  e.target.classList.toggle('on', portsActifs.has(k)); majCompat(); calcule();
 });
+// usages « arbre » (inventaires des villes) : seulement arbres et arbustes ; un port herbacé les rend sans objet, et inversement
+const LIGNEUX = new Set(['arbre', 'arbuste']), USAGES_ARBRE = new Set(['alignement', 'ville', 'recent']);
+function majCompat() {
+  const usArbre = [...usagesActifs].some(u => USAGES_ARBRE.has(u)), portHerbe = [...portsActifs].some(p => !LIGNEUX.has(p));
+  for (const b of $('#ports').children) {
+    const off = usArbre && !LIGNEUX.has(b.dataset.port);
+    b.disabled = off; b.title = off ? 'Sans objet avec un usage « arbre de ville » : les inventaires des villes ne comptent que les arbres et arbustes' : '';
+  }
+  for (const b of $('#usages').children) {
+    const off = portHerbe && USAGES_ARBRE.has(b.dataset.usage);
+    b.disabled = off; b.title = off ? 'Sans objet pour les ports herbacés choisis : seulement arbres et arbustes' : USAGES.find(u => u[0] === b.dataset.usage)[3];
+  }
+}
 function majPeriode(ecrire = true) {
   for (const b of $('#periodes').children) b.classList.toggle('on', b.dataset.periode === periode);
   if (choix && ecrire) history.replaceState(null, '', `#${choix.lat.toFixed(4)},${choix.lng.toFixed(4)}${periode !== 'att' ? '&c=' + periode : ''}`);
@@ -131,9 +144,9 @@ function majPeriode(ecrire = true) {
 majPeriode(false);                                                   // au chargement, garder le lien tel quel (fiche p=…)
 $('#usages').innerHTML = USAGES.map(([k, l, , t]) => `<button class="puce" data-usage="${k}" title="${t}">${l}</button>`).join('');
 $('#usages').addEventListener('click', e => {
-  const k = e.target.dataset.usage; if (!k) return;
+  const k = e.target.dataset.usage; if (!k || e.target.disabled) return;
   usagesActifs.has(k) ? usagesActifs.delete(k) : usagesActifs.add(k);
-  e.target.classList.toggle('on', usagesActifs.has(k)); calcule();
+  e.target.classList.toggle('on', usagesActifs.has(k)); majCompat(); calcule();
 });
 $('#periodes').addEventListener('click', e => {
   const k = e.target.dataset.periode; if (!k) return;
@@ -191,7 +204,11 @@ function dessine() {
 }
 
 // --- pépinières : d'abord celles qui produisent l'espèce pour la région d'origine du site
-const vivaiLocaux = i => regItSite != null ? [] : (D.vivai[i] || []).filter(v => !regionSite || v[2] === regionSite);   // en Italie : producteurs français = autre origine
+const vivaioIt = v => v[0] > 1000;                                   // id > 1000 : pépinières forestières régionales italiennes (vivai_it.py)
+const origineSite = () => regItSite != null ? D.regioni_it[regItSite] : regionSite;
+const etiqVivai = () => regItSite != null ? 'pépinière régionale' : 'Végétal local';
+const tousIci = i => (D.vivai[i] || []).filter(v => regItSite != null || !vivaioIt(v));   // en France : sans les pépinières italiennes
+const vivaiLocaux = i => { const o = origineSite(); return tousIci(i).filter(v => o ? v[2] === o : !vivaioIt(v)); };   // en Italie : pépinières de la même région
 
 // --- climat : [T max du mois le plus chaud, T min du mois le plus froid, pluie annuelle, pluie du trimestre le plus sec,
 //               bilan estival de Gaussen = pluie du trimestre le plus chaud − 6 × sa température moyenne (mm ; négatif = été sec)]
@@ -296,13 +313,21 @@ async function calcule() {
   $('#resume').innerHTML = `<b>${lignes.length}</b> espèces adaptées sur ${ici} observées dans la zone (${z.res.length} maille${z.res.length > 1 ? 's' : ''})`
     + (f ? ` · climat <b>${PERIODES[periode]}</b> : ${aRisque} espèces d'ici écartées (hors de leur climat connu)${nLim ? `, <b>${nLim}</b> à la limite` : ''}${nAna ? `, ${nAna} venues des sites analogues` : ''}` : '')
     + (regionSite ? ` · région d'origine <b>${regionSite}</b> · <b>${nVL}</b> disponibles en Végétal local de cette origine` : '')
-    + (regItSite != null ? ` · Italie, <b>${nomRegIt()}</b> : statut d'après la checklist de la flore d'Italie` : '');
+    + (regItSite != null ? ` · Italie, <b>${nomRegIt()}</b> : statut d'après la checklist de la flore d'Italie${nVL ? ` · <b>${nVL}</b> en pépinière forestière régionale` : ''}` : '');
   const ville = usages.some(x => ['alignement', 'ville', 'recent'].includes(x[0]));
-  $('#note-usages').hidden = !(ville && seulInd);
-  $('#note-usages').textContent = 'Beaucoup d\'arbres de ville sont introduits (sophora, micocoulier, platane…) : décochez « Espèces indigènes seulement » pour les voir.';
+  const notes = [];
+  if (ville && seulInd) notes.push('Beaucoup d\'arbres de ville sont introduits (sophora, micocoulier, platane…) : décochez « Espèces indigènes seulement » pour les voir.');
+  if (usagesActifs.has('sec') && etat.M.on && etat.M.v >= 6.5) notes.push('« Résiste à la sécheresse » avec un sol humide : restent les espèces de sols frais présentes aussi là où l\'été est sec (moins de 60 mm).');
+  if (ville && regItSite != null) notes.push('Les usages « arbre de ville » viennent des inventaires de huit villes françaises.');
+  $('#note-usages').hidden = !notes.length;
+  $('#note-usages').textContent = notes.join(' ');
   $('#note-masquees').hidden = !nMasq;
   $('#note-masquees').innerHTML = `${nMasq} plante${nMasq > 1 ? 's' : ''} retirée${nMasq > 1 ? 's' : ''} de la liste · <button class="lien" data-reaffiche>tout réafficher</button>`;
-  $('#liste').innerHTML = lignes.slice(0, 300).map(ligneHTML).join('') + (lignes.length > 300 ? '<li class="meta">… affinez les filtres pour voir la suite.</li>' : '');
+  const criteres = [...usages.map(u => u[1]), ...[...portsActifs].map(p => (PORTS.find(x => x[0] === p) || [, p])[1]),
+                    ...(seulVL ? [$('#vl').parentElement.textContent.trim()] : []), ...(seulInd ? ['espèces indigènes'] : []),
+                    ...actives.filter(c => etat[c.k].v <= 2 || etat[c.k].v >= 8).map(c => `${c.nom.toLowerCase()} ${mot(c, etat[c.k].v)}`)];
+  $('#liste').innerHTML = lignes.length ? lignes.slice(0, 300).map(ligneHTML).join('') + (lignes.length > 300 ? '<li class="meta">… affinez les filtres pour voir la suite.</li>' : '')
+    : `<li class="meta">Aucune espèce ne réunit tous ces critères ici${criteres.length ? ` (${criteres.join(' · ')})` : ''}. Retirez-en un pour élargir la liste.</li>`;
   reserveCartes = pool;
   if (vue === 'cartes') rendCartes();
 }
@@ -366,14 +391,15 @@ function composeCarte(S, cand, mil, graine) {
 }
 async function rendCartes() {
   const el = $('#cartes');
-  if (!choix || !reserveCartes.length) { el.innerHTML = '<p class="note">Choisissez un site sur la carte.</p>'; return; }
+  if (!choix) { el.innerHTML = '<p class="note">Choisissez un site sur la carte.</p>'; return; }
+  if (!reserveCartes.length) { el.innerHTML = '<p class="note">Aucune espèce ne réunit les critères choisis : retirez un usage ou un filtre pour composer des cartes.</p>'; return; }
   el.innerHTML = '<p class="note">Composition des cartes…</p>';
   const S = await sinergies();
   const cartes = [];
   for (const mil of MILIEUX) {
     const cand = reserveCartes.map(x => ({ ...x, role: role(D.specie[x.i]), L: D.specie[x.i][7] / 10 }))
       .filter(x => x.role && x.L >= mil.L[0] && x.L <= mil.L[1] && D.specie[x.i][5] < 75)   // sans les nitrophiles (adventices, friches à orties)
-      .map(x => ({ ...x, vl: (D.vivai[x.i] || []).length > 0 }))
+      .map(x => ({ ...x, vl: tousIci(x.i).length > 0 }))
       .filter(x => x.vl || D.specie[x.i][10] !== 'annuelle');                    // annuelles : seulement celles qu'on peut semer (Végétal local)
     const premier = ROLES.find(([r]) => mil.q[r] > 0 && cand.some(c => c.role === r))?.[0];
     const graines = cand.filter(c => c.role === premier && S.has(c.i) && !SANITAIRE[genre(c.i)]).sort((a, b) => b.vl - a.vl || b.n - a.n).slice(0, 2);
@@ -400,12 +426,12 @@ function carteHTML(c, k) {
   const lignes = m.map(x => {
     const s = D.specie[x.i], ph = D.foto[x.i], nom = ROLES.find(r => r[0] === x.role);
     return `<li><span class="pastille r-${x.role}" title="${nom[2]}"></span>${ph ? `<img loading="lazy" src="${vignette(ph[0])}" alt="">` : '<span class="img-vide"></span>'}
-      <span><b>${s[1] || s[0]}</b> <i>${s[0]}</i><br><small>${nom[1]}${s[11] > 0 ? ' · ' + hauteur(s[11]) : ''}${SANITAIRE[genre(x.i)] ? ` · <span class="alerte">⚠ ${SANITAIRE[genre(x.i)]}</span>` : ''}${vivaiLocaux(x.i).length ? ' · Végétal local' : ''}${x.n < 0 ? ' · site analogue' : ''}</small></span></li>`;
+      <span><b>${s[1] || s[0]}</b> <i>${s[0]}</i><br><small>${nom[1]}${s[11] > 0 ? ' · ' + hauteur(s[11]) : ''}${SANITAIRE[genre(x.i)] ? ` · <span class="alerte">⚠ ${SANITAIRE[genre(x.i)]}</span>` : ''}${vivaiLocaux(x.i).length ? ' · ' + etiqVivai() : ''}${x.n < 0 ? ' · site analogue' : ''}</small></span></li>`;
   }).join('');
   return `<article class="carte-pl"><header><h3>${c.mil.nom}</h3><span class="note">${c.mil.desc}</span>
       <span class="cohesion" title="affinité moyenne entre les plantes (phi de co-présence, 0 = indépendantes)">cohésion ${c.cohesion.toFixed(2).replace('.', ',')}</span></header>
     ${profilSVG(m)}<ul>${lignes}</ul>
-    <footer><span class="note">${m.length} plantes · ${vl} en Végétal local</span>
+    <footer><span class="note">${m.length} plantes · ${vl} en ${etiqVivai()}</span>
       <button data-carte="${k}" data-membres="${m.map(x => x.i).join(',')}">+ toute la carte à la palette</button></footer></article>`;
 }
 $('#onglets').addEventListener('click', e => {
@@ -423,14 +449,14 @@ $('#cartes').addEventListener('click', e => {
 });
 
 function ligneHTML({ i, n, accord, lim = [] }) {
-  const s = D.specie[i], loc = vivaiLocaux(i), tous = D.vivai[i] || [];
+  const s = D.specie[i], loc = vivaiLocaux(i), tous = tousIci(i);
   const st = s[3], sti = statutIt(i), end = regItSite != null && D.it[i]?.[2] ? '<span class="badge end" title="endémique d\'Italie">endémique</span>' : '';
   const badge = sti ? (sti === 'N' ? end : sti === 'I' ? '<span class="badge inv">envahissante</span>' : `<span class="badge intro">${STATUT_IT[sti]}</span>`)
     : st === 'J' ? '<span class="badge inv">envahissante</span>' : INDIGENE.has(st) ? '' : `<span class="badge intro">${STATUT[st] || st}</span>`;
   const jauges = COND.map(c => `<span class="jauge" title="${c.nom}">${c.nom.split(' ')[0]}<i>${s[c.i] >= 0 ? `<b style="left:calc(${s[c.i]}% - 1px)"></b>` : ''}</i></span>`).join('');
   const nb = new Set(loc.map(x => x[0])).size;
-  const vl = nb ? `<span class="badge vl" data-vivai="${i}">Végétal local · ${nb} producteur${nb > 1 ? 's' : ''}</span>`
-           : tous.length ? `<span class="badge vl autre" data-vivai="${i}">Végétal local, autre origine</span>` : '';
+  const vl = nb ? `<span class="badge vl" data-vivai="${i}">${regItSite != null ? 'Pépinière régionale' : 'Végétal local'} · ${nb} producteur${nb > 1 ? 's' : ''}</span>`
+           : tous.length ? `<span class="badge vl autre" data-vivai="${i}">${regItSite != null ? 'Pépinières' : 'Végétal local'}, autre origine</span>` : '';
   const ph = D.foto[i];
   const photo = ph ? `<a class="photo" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(ph[0])}" target="_blank" rel="noopener" title="${(ph[1] + ' · ' + ph[2]).replace(/"/g, '')}"><img loading="lazy" src="${vignette(ph[0])}" alt="${s[0]}"><small>${ph[1] ? ph[1].slice(0, 28) + ' · ' : ''}${ph[2]}</small></a>` : '<span class="photo vide"></span>';
   const port = [NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(' · ');
@@ -473,16 +499,18 @@ function vivaiHTML(i) {
   const km = pid => { const p = D.produttori[pid]; return choix && p && p[4] != null ? carte.distance(choix, [p[4], p[5]]) / 1000 : 1e9; };
   const bloc = lignes => {
     const par = new Map();
-    for (const [pid, gamme, reg] of lignes) { if (!par.has(pid)) par.set(pid, new Set()); par.get(pid).add(`${gamme} (${reg})`); }
+    for (const [pid, gamme, reg] of lignes) { if (!par.has(pid)) par.set(pid, new Set()); par.get(pid).add(`${gamme} (${NOMS_REG_IT[reg] || reg})`); }
     return [...par].sort((a, b) => km(a[0]) - km(b[0])).map(([pid, g]) => {     // le plus proche du site d'abord
       const p = D.produttori[pid] || ['?', '', '', ''];
       const dist = km(pid) < 1e9 ? ` · ${Math.round(km(pid))} km` : '';
-      return `<div><a href="https://catalogue.vegetal-local.fr/fiche-producteur/${pid}" target="_blank" rel="noopener">${p[0]}</a> — ${p[1]} (${p[2].slice(0, 2)})${dist}<br><small>${[...g].join(' · ')}</small></div>`;
+      const url = pid > 1000 ? p[3] : `https://catalogue.vegetal-local.fr/fiche-producteur/${pid}`;
+      return `<div><a href="${url}" target="_blank" rel="noopener">${p[0]}</a> — ${p[1]} (${p[2].slice(0, 2)})${dist}<br><small>${[...g].join(' · ')}</small></div>`;
     }).join('');
   };
-  const tous = D.vivai[i] || [], loc = tous.filter(v => v[2] === regionSite), autres = tous.filter(v => v[2] !== regionSite);
-  if (!regionSite) return bloc(tous);
-  return (loc.length ? `<div class="vivai-titre">Origine ${regionSite} (adaptée au site)</div>${bloc(loc)}` : `<div class="vivai-titre">Aucun producteur pour l'origine ${regionSite}</div>`)
+  const o = origineSite(), nomO = regItSite != null ? nomRegIt() : regionSite;
+  const tous = tousIci(i), loc = tous.filter(v => v[2] === o), autres = tous.filter(v => v[2] !== o);
+  if (!o) return bloc(tous);
+  return (loc.length ? `<div class="vivai-titre">Origine ${nomO} (adaptée au site)</div>${bloc(loc)}` : `<div class="vivai-titre">Aucun producteur pour l'origine ${nomO}</div>`)
        + (autres.length ? `<details><summary>Autres origines (${new Set(autres.map(v => v[0])).size} producteurs)</summary>${bloc(autres)}</details>` : '');
 }
 
@@ -610,7 +638,7 @@ async function afficheFiche(i) {
         <button class="ajout" data-ajout="${i}">${dansPalette(s[0]) ? '✓ dans la palette' : '+ palette'}</button>
       </div>
     </div>
-    ${D.vivai[i] ? `<h3>Producteurs Végétal local</h3><div class="vivai">${vivaiHTML(i)}</div>` : '<p class="meta">Pas de producteur Végétal local connu pour cette espèce.</p>'}`;
+    ${tousIci(i).length ? `<h3>${regItSite != null ? 'Pépinières' : 'Producteurs Végétal local'}</h3><div class="vivai">${vivaiHTML(i)}</div>` : `<p class="meta">Pas de producteur ${regItSite != null ? '' : 'Végétal local '}connu pour cette espèce.</p>`}`;
   $('#fiche').hidden = false;
   $('#fiche').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
