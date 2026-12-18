@@ -33,8 +33,8 @@ const NOM_PORT = { 'arbre': 'arbre', 'arbuste': 'arbuste', 'sous-arbrisseau': 's
 const portsActifs = new Set();      // vide = tous
 // usages (data/usi.json : u.n nicchia climatica, u.c [villes, arbres, alignement, plantés récemment], u.a allergie RNSA 0/1/2)
 const USAGES = [
-  ['alignement', 'Arbre d\'alignement', (s, u) => u?.c?.[2] >= 50, 'planté en alignement (≥ 50 arbres de rue) à Paris, Bordeaux ou Rennes'],
-  ['ville', 'Arbre de ville', (s, u) => u?.c?.[0] >= 2, 'planté (≥ 30 arbres) dans au moins 2 des 6 villes'],
+  ['alignement', 'Arbre d\'alignement', (s, u) => u?.c?.[2] >= 50, 'planté en alignement (≥ 50 arbres de rue) à Paris, Bordeaux, Rennes ou Lyon'],
+  ['ville', 'Arbre de ville', (s, u) => u?.c?.[0] >= 2, 'planté (≥ 30 arbres) dans au moins 2 des 8 villes'],
   ['recent', 'Planté récemment en ville', (s, u) => u?.c?.[3] >= 100, 'au moins 100 jeunes arbres ou plantations depuis 2015 dans les inventaires'],
   ['petit', 'Petit développement (≤ 8 m)', s => s[11] > 0 && s[11] <= 80, 'hauteur adulte LEDA ≤ 8 m : petits jardins, cours, pieds d\'immeuble'],
   ['sec', 'Résiste à la sécheresse', (s, u) => (s[4] >= 0 && s[4] <= 35) || u?.n?.[2] <= 60, 'humidité EIVE ≤ 3,5 ou présente là où l\'été cumule moins de 60 mm'],
@@ -43,7 +43,8 @@ const USAGES = [
 const usagesActifs = new Set();
 // inventaires (même ordre que script/usi.py) ; « récent » selon la ville : null = pas de donnée
 const VILLES = [['Paris', 'arbres « jeunes »'], ['Bordeaux', 'plantés depuis 2015'], ['Rennes', null],
-                ['Toulouse', 'stade « jeune »'], ['Nantes', 'moins de 20 ans'], ['Strasbourg', null]];
+                ['Toulouse', 'stade « jeune »'], ['Nantes', 'moins de 20 ans'], ['Strasbourg', null],
+                ['Lyon', 'plantés depuis 2015'], ['Metz', null]];
 // schede RHS (Royal Horticultural Society), aggiunte a mano: nome GBIF → id della pagina rhs.org.uk/plants/ID
 const RHS = { 'Celtis australis': '28947/celtis-australis', 'Gleditsia triacanthos': '33602/gleditsia-triacanthos',
   'Koelreuteria paniculata': '9772/koelreuteria-paniculata', 'Styphnolobium japonicum': '231724/styphnolobium-japonicum',
@@ -51,7 +52,7 @@ const RHS = { 'Celtis australis': '28947/celtis-australis', 'Gleditsia triacanth
   'Carpinus ostrya': '12012/ostrya-carpinifolia', 'Ostrya carpinifolia': '12012/ostrya-carpinifolia', 'Quercus cerris': '14246/quercus-cerris',
   'Quercus frainetto': '14253/quercus-frainetto', 'Fraxinus ornus': '7316/fraxinus-ornus' };
 const lienRHS = s => RHS[s[0]] ? ` · <a href="https://www.rhs.org.uk/plants/${RHS[s[0]]}/details" target="_blank" rel="noopener">fiche RHS</a>` : '';
-const SANS_ALIGN = new Set(['Toulouse', 'Nantes', 'Strasbourg']);    // inventaires sans la mention alignement
+const SANS_ALIGN = new Set(['Toulouse', 'Nantes', 'Strasbourg', 'Metz']);    // inventaires sans la mention alignement
 const villesDe = (u, k) => (u?.v || []).map((x, j) => [VILLES[j][0], x[k]]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
 const PERIODES = { att: 'aujourd\'hui (1981–2010)', ssp370: '2041–2070, réchauffement modéré (SSP3-7.0)', ssp585: '2041–2070, réchauffement fort (SSP5-8.5)' };
 let periode = (location.hash.match(/c=(ssp370|ssp585)/) || [, 'att'])[1];      // lien partageable : …#48.85,2.35&c=ssp370
