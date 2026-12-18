@@ -271,7 +271,7 @@ async function calcule() {
     L.rectangle([[p, q], [p + dl, q + dn]], { color: '#6b3d8f', weight: 1.5, fillOpacity: .35, interactive: false }),
     L.circleMarker([p + dl / 2, q + dn / 2], { radius: 7, color: '#6b3d8f', weight: 2, fillOpacity: .5 }).bindTooltip(`Site analogue · ${Math.round(a.km)} km`)]; })).addTo(carte);
   $('#climat').innerHTML = cl ? climatHTML(cl, f, ana) : '<p class="note">Climat inconnu ici.</p>';
-  if (!z.res.length) { $('#resume').textContent = 'Pas de données ici : Flora2050 couvre seulement la France métropolitaine et l\'Italie.'; $('#liste').innerHTML = ''; return; }
+  if (!z.res.length) { $('#resume').textContent = 'Pas de données ici : Flora2050 couvre seulement la France métropolitaine et l\'Italie.'; $('#liste').innerHTML = ''; $('#strates').innerHTML = ''; return; }
   const obs = new Map();
   for (const c of z.res) for (let k = 0; k < c.length; k += 2) obs.set(c[k], (obs.get(c[k]) || 0) + c[k + 1]);
   const ici = obs.size;
@@ -326,8 +326,9 @@ async function calcule() {
   const criteres = [...usages.map(u => u[1]), ...[...portsActifs].map(p => (PORTS.find(x => x[0] === p) || [, p])[1]),
                     ...(seulVL ? [$('#vl').parentElement.textContent.trim()] : []), ...(seulInd ? ['espèces indigènes'] : []),
                     ...actives.filter(c => etat[c.k].v <= 2 || etat[c.k].v >= 8).map(c => `${c.nom.toLowerCase()} ${mot(c, etat[c.k].v)}`)];
-  $('#liste').innerHTML = lignes.length ? lignes.slice(0, 300).map(ligneHTML).join('') + (lignes.length > 300 ? '<li class="meta">… affinez les filtres pour voir la suite.</li>' : '')
-    : `<li class="meta">Aucune espèce ne réunit tous ces critères ici${criteres.length ? ` (${criteres.join(' · ')})` : ''}. Retirez-en un pour élargir la liste.</li>`;
+  derniereListe = lignes; ouvertes.clear();
+  if (lignes.length) rendListe();
+  else { $('#strates').innerHTML = ''; $('#liste').innerHTML = `<li class="meta">Aucune espèce ne réunit tous ces critères ici${criteres.length ? ` (${criteres.join(' · ')})` : ''}. Retirez-en un pour élargir la liste.</li>`; }
   reserveCartes = pool;
   if (vue === 'cartes') rendCartes();
 }
@@ -335,6 +336,23 @@ async function calcule() {
 // --- cartes de plantation : des communautés de 7 à 9 plantes qui poussent ensemble
 // Rôles d'après Rainer & West (Planting in a Post-Wild World) ; milieux d'après Hansen & Stahl (Lebensbereiche) ;
 // affinité = coefficient phi de co-présence dans les mailles GBIF (script/sinergie.py), comme en phytosociologie.
+// --- liste par strates : de la canopée au sol ; dans chaque strate, l'ordre d'adaptation au site
+const STRATES = [['arboree', 'Strate arborée', 'arbres', ['arbre']], ['arbustive', 'Strate arbustive', 'arbustes et sous-arbrisseaux', ['arbuste', 'sous-arbrisseau']],
+  ['grimpantes', 'Grimpantes', 'lianes et plantes grimpantes', ['grimpante']], ['herbacee', 'Strate herbacée', 'vivaces, graminées, fougères, bulbes', ['vivace', 'graminoide', 'fougere', 'bulbeuse']],
+  ['annuelles', 'Annuelles', 'à semer', ['annuelle']], ['aquatiques', 'Aquatiques', 'mares, berges', ['aquatique']], ['inconnu', 'Port inconnu', '', ['']]];
+const PAR_STRATE = 40;                                               // lignes visibles par strate avant « afficher la suite »
+let derniereListe = [];
+const ouvertes = new Set();
+function rendListe() {
+  const groupes = STRATES.map(([k, nom, desc, ports]) => [k, nom, desc, derniereListe.filter(l => ports.includes(D.specie[l.i][10] || ''))]).filter(g => g[3].length);
+  $('#strates').innerHTML = groupes.length > 1 ? groupes.map(([k, nom, , g]) => `<button class="puce" data-strate="${k}">${nom} · ${g.length}</button>`).join('') : '';
+  $('#liste').innerHTML = groupes.map(([k, nom, desc, g]) => {
+    const vus = ouvertes.has(k) ? g : g.slice(0, PAR_STRATE);
+    return `<li class="strate" id="strate-${k}"><b>${nom}</b> <span>${g.length} espèce${g.length > 1 ? 's' : ''}${desc ? ' · ' + desc : ''}</span></li>`
+      + vus.map(ligneHTML).join('')
+      + (g.length > vus.length ? `<li class="meta suite"><button class="lien" data-suite="${k}">afficher les ${g.length} ${nom.toLowerCase().replace('strate ', 'espèces de la strate ')}</button></li>` : '');
+  }).join('');
+}
 let vue = 'liste', reserveCartes = [], ordreCartes = 'role';
 const ROLES = [
   ['charpente', 'Charpente', 'arbres : la structure et l\'ombre'],
@@ -480,7 +498,14 @@ function ligneHTML({ i, n, accord, lim = [] }) {
 }
 
 // --- producteurs
+$('#strates').addEventListener('click', e => {
+  const k = e.target.dataset.strate; if (!k) return;
+  const h = $('#strate-' + k), l = $('#liste');
+  if (h) l.scrollTo({ top: h.offsetTop - l.offsetTop, behavior: 'smooth' });
+});
 $('#liste').addEventListener('click', e => {
+  const su = e.target.dataset.suite;
+  if (su) { ouvertes.add(su); const y = $('#liste').scrollTop; rendListe(); $('#liste').scrollTop = y; return; }
   const iv = e.target.dataset.vivai, ia = e.target.dataset.ajout;
   if (iv !== undefined) {
     const li = e.target.closest('li'), deja = li.querySelector('.vivai');
