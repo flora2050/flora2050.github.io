@@ -39,6 +39,15 @@
   .part i { display: block; height: 100%; background: var(--vert); }
   .plus { margin: 1rem auto; display: block; font: inherit; padding: .4rem 1rem; border: 1px solid var(--trait); border-radius: 6px; background: var(--carte); cursor: pointer; }
   .note { color: var(--doux); font-size: .88rem; }
+  .pays { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-right: .8rem; }
+  .pays > span { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); margin-right: .1rem; }
+  .climat { background: var(--carte); border: 1px solid var(--trait); border-radius: 8px; padding: .7rem 1rem; margin: .6rem 0 1rem; font-size: .9rem; }
+  .climat select, .climat button { font: inherit; }
+  .climat select { width: auto; display: inline-block; padding: .15rem .4rem; margin: 0 .2rem; }
+  .climat .ana { display: flex; flex-wrap: wrap; gap: .3rem .9rem; margin: .4rem 0; }
+  .climat .ana b { color: var(--vert); }
+  .climat button.choisir { padding: .25rem .8rem; border: 1px solid var(--vert); border-radius: 99px; background: var(--vert); color: #fff; cursor: pointer; }
+  .ville .lieu { color: var(--doux); font-size: .8rem; margin: -.1rem 0 .3rem; }
   @media (max-width: 700px) { .villes { grid-template-columns: 1fr; } .page { padding: .5rem .8rem 2rem; } }
 </style>
 </head>
@@ -46,11 +55,12 @@
 <header>
   <div class="testata"><h1><a href="./" style="color:inherit;text-decoration:none">Flora2050</a></h1>
   <nav class="pages" aria-label="Pages"><a href="./">Palette d'un site</a><a href="villes.html" aria-current="page">Les arbres des villes</a><a href="coupe.html">Coupe de rue</a><a href="a-propos.html">À propos et méthode</a></nav></div>
-  <p>Ce que plantent huit métropoles françaises, ville par ville : leurs essences principales, ce qu'elles plantent aujourd'hui, leur stratégie, d'après leurs inventaires ouverts.</p>
+  <p>Ce que plantent dix-huit villes de France, d'Italie et d'Europe, ville par ville : leurs essences principales, ce qu'elles plantent aujourd'hui, leur stratégie, et les villes qui ont déjà le climat de votre ville en 2050.</p>
 </header>
 <div class="page">
   <div class="choix" id="choix" aria-label="Villes à comparer"></div>
   <p class="note">Cliquez sur une ville pour l'ajouter à la comparaison ou l'en retirer.</p>
+  <div class="climat" id="climat"></div>
 
   <div class="villes" id="villes"></div>
 
@@ -75,8 +85,11 @@
 const fmt = n => n.toLocaleString('fr-FR');
 const pc = (a, b) => b ? 100 * a / b : 0;
 const pcT = p => p >= 0.1 ? p.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %' : '< 0,1 %';
-const RECENT = { Paris: 'arbres « jeunes »', Bordeaux: 'plantés depuis 2015', Toulouse: 'stade « jeune »', Nantes: 'moins de 20 ans', Lyon: 'plantés depuis 2015' };
-const SANS_ALIGN = new Set(['Toulouse', 'Nantes', 'Strasbourg', 'Metz']);   // inventaires sans la mention alignement
+// climat (CHELSA, comme la palette) : été max, hiver min, pluie annuelle, pluie du trimestre sec, bilan estival de Gaussen
+const dClim = (a, f) => Math.hypot((a[0] - f[0]) / 1.5, (a[1] - f[1]) / 2, Math.log((a[2] + 1) / (f[2] + 1)) / 0.25, Math.log((a[3] + 1) / (f[3] + 1)) / 0.3, (a[4] - f[4]) / 25);   // = analogues() de app.js
+const SCEN = { ssp370: 'réchauffement modéré', ssp585: 'réchauffement fort' };
+const ORDRE_PAYS = ['France', 'Italie'];
+let cible = null;                                                    // climat 2050 de référence : { nom, f }
 const MESURE = ['arbres', 'arbres d’alignement', 'arbres plantés récemment'];
 const ALLERGIE = ['faible', 'modéré', 'fort'];
 // stratégies : plans municipaux ou métropolitains (sources officielles, vérifiées en décembre 2026)
@@ -89,16 +102,31 @@ const STRAT = {
   Strasbourg: ['<b>Plan Canopée</b> (2020) : 10 000 arbres en dix ans (1 000 par an) et 30 % de canopée à long terme ; environ 5 600 arbres plantés en mai 2025.', 'https://www.strasbourg.eu/fr/plan-canopee'],
   Rennes: ['30 000 arbres supplémentaires sur la mandature 2020–2026 ; laboratoire RENNAT (2025) sur la canopée, la santé des arbres et le climat urbain, en vue d’un plan canopée métropolitain.', 'https://unidivers.fr/rennes-laboratoire-arbres-ville-changement-climatique-rennat/'],
   Metz: ['Plan climat : 100 000 arbres et arbustes d’ici 2030 ; choix des espèces avec l’outil <b>Sésame</b> du Cerema (services rendus par 85 arbres et arbustes).', 'https://www.banquedesterritoires.fr/metz-choisit-ses-arbres-avec-sesame-57'],
+  Milano: ['<b>ForestaMi</b> (2019) : 3 millions d’arbres dans la ville métropolitaine d’ici 2030, pour porter la canopée de 16 à 21 % ; plus de 600 000 plantés.', 'https://www.comune.milano.it/en/-/verde.-nasce-il-fondo-forestami-obiettivo-3-milioni-di-alberi-entro-il-2030'],
+  Bologna: ['<b>Bologna Verde</b> et PUG : environ 1 300 arbres publics de plus chaque année, 100 000 m² désimperméabilisés ; 45 m² de verdure par habitant visés en 2030.', 'https://www.isprambiente.gov.it/files2025/eventi/piani-verde/comune-bologna-1.pdf/@@download/file/Comune%20Bologna%20(1).pdf'],
+  Torino: ['<b>Piano strategico dell’infrastruttura verde</b> (2020, horizon 2030) ; renouvellement de plus de 50 avenues historiques avec 2 500 nouveaux arbres d’ici 2030.', 'https://www.mentelocale.it/torino/97574-torino-punta-sul-verde-2-500-nuovi-alberi-e-un-piano-per-rigenerare-i-viali-storici-entro-il-2030.htm'],
+  Vienne: ['<b>Smart Klima City</b> : environ 4 500 arbres plantés par an et 25 000 nouveaux emplacements d’arbres de rue, souvent à la place de places de stationnement.', 'https://www.wien.gv.at/spezial/smartklimacitystrategie/zielbereiche/anpassung-an-den-klimawandel/'],
+  Berlin: ['<b>Stadtbäume für Berlin</b> (depuis 2012) : campagne de plantation cofinancée par les dons ; objectif à long terme de 500 000 arbres de rue (environ 430 000 aujourd’hui). Essais d’essences avec le <b>Straßenbaumtest</b>.', 'https://www.berlin.de/sen/uvk/natur-und-gruen/stadtgruen/stadtbaeume/stadtbaumkampagne/die-kampagne/'],
+  Londres: ['<b>London Environment Strategy</b> : +10 % de canopée d’ici 2050 ; London Urban Forest Plan (2020). Canopée mesurée à 19,6 % en 2024, sans hausse significative depuis 2018.', 'https://www.london.gov.uk/programmes-strategies/environment-and-climate-change/parks-green-spaces-and-biodiversity/trees-and-woodlands'],
+  Barcelone: ['<b>Pla director de l’arbrat 2017–2037</b> : canopée de 25 à 30 % ; platane ramené à 15 % des arbres, au profit d’essences plus diverses et résistantes.', 'https://ajuntament.barcelona.cat/ecologiaurbana/en/what-we-do-and-why/urban-greenery-and-biodiversity/tree-master-plan'],
+  Zurich: ['<b>Fachplanung Stadtbäume</b> : 25 % de canopée dans la zone bâtie d’ici 2050 (environ 15 % aujourd’hui) ; nouveau concept d’arbres de rue en 2026.', 'https://www.stadt-zuerich.ch/de/umwelt-und-energie/natur/stadtbaeume/fachplanung-stadtbaeume.html'],
+  Copenhague: ['<b>Træpolitik 2018–2025</b> : 100 000 nouveaux arbres (il en manquait 15 700 au 1er janvier 2026) et 20 % de canopée (14 % en 2024).', 'https://www.kk.dk/sites/default/files/2026-06/24.06.26%20-%20Notat%20om%20Opg%C3%B8relse%20over%20tr%C3%A6er%20pr.%201.%20januar%202026.pdf'],
+  Amsterdam: ['<b>Groenvisie 2020–2050</b> : la verdure et les arbres comme infrastructure de la ville, avec un programme d’action tous les cinq ans.', 'https://www.amsterdamsebos.nl/publish/pages/1021275/groenvisie_2020-2050_19012021.pdf'],
 };
-let D, choisies = [], tri = null, tout = false;
+let D, choisies = [], tri = null, tout = false, scen = 'ssp370';
 const $ = id => document.getElementById(id);
 
 fetch('dati/villes.json').then(r => r.json()).then(d => {
   D = d;
   D.tot = d.villes.map((_, v) => [0, 1, 2].map(k => d.especes.reduce((s, e) => s + e[4][v][k], 0)));
-  const p = new URLSearchParams(location.search).get('villes') || new URLSearchParams(location.search).get('ville');
+  const q = new URLSearchParams(location.search), p = q.get('villes') || q.get('ville');
+  if (q.get('c') in SCEN) scen = q.get('c');
+  const cl = (q.get('clim') || '').split(',').map(Number);
+  if (cl.length === 5 && cl.every(Number.isFinite)) cible = { nom: q.get('lieu') && q.get('lieu') !== 'votre site' ? q.get('lieu') : 'le site choisi', f: cl };   // depuis la palette : climat 2050 du site
+  else cible = { ville: d.villes.includes(p) ? p : 'Paris' };
   choisies = p ? p.split(',').map(v => d.villes.indexOf(v)).filter(v => v >= 0) : [];
-  if (!choisies.length) choisies = d.villes.map((_, v) => v).sort((a, b) => D.tot[b][0] - D.tot[a][0]).slice(0, 4);   // les 4 plus grands inventaires
+  if (!choisies.length) choisies = analogues().slice(0, 3).map(x => x.v);
+  if (cible.ville && !choisies.includes(d.villes.indexOf(cible.ville))) choisies.unshift(d.villes.indexOf(cible.ville));
   dessine();
 });
 
@@ -108,6 +136,22 @@ function groupe(v, f, k) {
   return [...m].sort((a, b) => b[1] - a[1]);
 }
 
+function climCible() { return cible.f || D.meta[cible.ville]?.clim?.[scen]; }
+function analogues() {                                               // villes dont le climat actuel ressemble au climat 2050 de la cible
+  const f = climCible(); if (!f) return [];
+  return D.villes.map((n, v) => ({ v, d: D.meta[n].clim ? dClim(D.meta[n].clim.att, f) : 99 })).filter(x => D.villes[x.v] !== cible.ville).sort((a, b) => a.d - b.d);
+}
+const fmtC = (x, u) => `${x.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} ${u}`;
+function climatHTML() {
+  const f = climCible(), ana = analogues().slice(0, 4);
+  const opts = D.villes.filter(n => D.meta[n].clim).map(n => `<option${n === cible.ville ? ' selected' : ''}>${n}</option>`).join('');
+  return `<b>Le climat de</b> <select id="cible">${cible.f ? `<option value="" selected>${cible.nom}</option>` : ''}${opts}</select>
+    <b>en 2050</b> (<select id="scen">${Object.entries(SCEN).map(([k, l]) => `<option value="${k}"${k === scen ? ' selected' : ''}>${l}</option>`).join('')}</select>)
+    ${f ? `: été ${fmtC(f[0], '°C')}, hiver ${fmtC(f[1], '°C')}, ${fmtC(f[2], 'mm')} de pluie par an, bilan estival ${fmtC(f[4], 'mm')} — ${ana[0]?.d >= 2.5 ? '<b>aucune des dix-huit villes n’a encore ce climat</b> ; les plus proches :' : '<b>ressemble au climat actuel de</b>'}
+    <div class="ana">${ana.map(x => `<span><b>${D.villes[x.v]}</b> <span class="note">${x.d < 1 ? 'très proche' : x.d < 1.5 ? 'proche' : x.d < 2.5 ? 'assez proche' : 'éloigné'}</span></span>`).join('')}
+    <button class="choisir" id="choisir-ana">Comparer avec ces villes</button></div>
+    <p class="note">Ce que ces villes plantent aujourd'hui donne une idée de ce qui pourra pousser demain dans la vôtre. Climat : CHELSA 1981–2010 et 2041–2070 (moyenne de 5 modèles), comme dans la palette.</p>` : ''}`;
+}
 function carteVille(v) {
   const nom = D.villes[v], t = D.tot[v][0], esp = groupe(v, e => e[0], 0), gen = groupe(v, e => e[0].split(' ')[0], 0), fam = groupe(v, e => e[2] || '?', 0);
   const nomFr = Object.fromEntries(D.especes.map(e => [e[0], e[1]]));
@@ -115,26 +159,34 @@ function carteVille(v) {
     return `<span>${niv}</span><div class="j10" title="${x?.[0] || ''} · seuil ${seuil} %"><i class="${p > seuil ? 'trop' : ''}" style="width:${Math.min(p, 100)}%"></i><s style="left:${seuil}%"></s></div><span class="${p > seuil ? 'trop-t' : ''}">${Math.round(p)} %</span>`; }).join('');
   const rec = D.tot[v][2] ? groupe(v, e => e[0], 2).slice(0, 5) : [];
   const [txt, url] = STRAT[nom] || ['', ''];
+  const m = D.meta[nom], c = m.clim?.att;
   return `<article class="ville"><h2>${nom}</h2>
+    <div class="lieu">${m.pays} · ${m.ambito}${c ? `<br>été ${fmtC(c[0], '°C')} · hiver ${fmtC(c[1], '°C')} · ${fmtC(c[2], 'mm')}/an` : ''}</div>
     <div class="chiffres">${fmt(t)} arbres · ${fmt(esp.length)} espèces${D.sans_espece[v] ? ` · ${fmt(D.sans_espece[v])} sans espèce` : ''}</div>
     <h3>Essences principales</h3><ol>${esp.slice(0, 5).map(([n, x]) => `<li>${nomFr[n] || `<i>${n}</i>`} <span class="note">${pcT(pc(x, t))}</span></li>`).join('')}</ol>
-    <h3>Ce qu’elle plante aujourd’hui</h3>${rec.length ? `<ol>${rec.map(([n, x]) => `<li>${nomFr[n] || `<i>${n}</i>`} <span class="note">${pcT(pc(x, D.tot[v][2]))}</span></li>`).join('')}</ol><p class="note">${RECENT[nom]} : ${fmt(D.tot[v][2])} arbres</p>` : '<p class="note">L’inventaire ne donne pas l’âge ni la date de plantation.</p>'}
+    <h3>Ce qu’elle plante aujourd’hui</h3>${rec.length ? `<ol>${rec.map(([n, x]) => `<li>${nomFr[n] || `<i>${n}</i>`} <span class="note">${pcT(pc(x, D.tot[v][2]))}</span></li>`).join('')}</ol><p class="note">${m.rec} : ${fmt(D.tot[v][2])} arbres</p>` : '<p class="note">L’inventaire ne donne pas l’âge ni la date de plantation.</p>'}
     <h3>Diversité (règle 10-20-30)</h3><div class="r3">${r3}</div>
     ${txt ? `<h3>Stratégie</h3><p class="strat">${txt} <a href="${url}" target="_blank" rel="noopener">source</a></p>` : ''}
   </article>`;
 }
 
 function dessine() {
-  $('choix').innerHTML = D.villes.map((n, v) => `<button class="puce${choisies.includes(v) ? ' on' : ''}" data-v="${v}">${n}</button>`).join('');
+  const pays = [...new Set(D.villes.map(n => D.meta[n].pays))].sort((a, b) => ((ORDRE_PAYS.indexOf(a) + 1) || 9) - ((ORDRE_PAYS.indexOf(b) + 1) || 9) || a.localeCompare(b, 'fr'));
+  const groupes = [['France', ['France']], ['Italie', ['Italie']], ['Europe', pays.filter(x => !ORDRE_PAYS.includes(x))]];
+  $('choix').innerHTML = groupes.map(([g, ps]) => `<div class="pays"><span>${g}</span>${D.villes.map((n, v) => [n, v]).filter(([n]) => ps.includes(D.meta[n].pays))
+    .map(([n, v]) => `<button class="puce${choisies.includes(v) ? ' on' : ''}" data-v="${v}" title="${D.meta[n].pays}">${n}</button>`).join('')}</div>`).join('');
+  $('climat').innerHTML = climatHTML();
   $('villes').style.setProperty('--n', Math.max(1, choisies.length));
   $('villes').innerHTML = choisies.length ? choisies.map(carteVille).join('') : '<p class="note">Choisissez au moins une ville.</p>';
-  history.replaceState(null, '', choisies.length ? `?villes=${choisies.map(v => D.villes[v]).join(',')}` : location.pathname);
+  const q = new URLSearchParams(); if (choisies.length) q.set('villes', choisies.map(v => D.villes[v]).join(','));
+  if (cible.f) { q.set('clim', cible.f.join(',')); q.set('lieu', cible.nom); } if (scen !== 'ssp370') q.set('c', scen);
+  history.replaceState(null, '', q.toString() ? '?' + q.toString().replace(/%2C/g, ',') : location.pathname);
   tableau();
 }
 
 function tableau() {
   const k = +$('mesure').value, q = $('cherche').value.trim().toLowerCase();
-  const cols = choisies.filter(v => D.tot[v][k] > 0), sans = choisies.filter(v => !D.tot[v][k]);
+  const cols = choisies.filter(v => D.tot[v][k] > 0 && (k !== 1 || D.meta[D.villes[v]].al)), sans = choisies.filter(v => !cols.includes(v));
   const rangs = new Map(cols.map(v => [v, new Map(groupe(v, e => e[0], k).map(([n], i) => [n, i + 1]))]));
   let lignes = D.especes.map(e => ({ e, p: cols.map(v => pc(e[4][v][k], D.tot[v][k])) })).filter(l => l.p.some(x => x > 0));
   lignes.forEach(l => l.moy = l.p.reduce((a, b) => a + b, 0) / (cols.length || 1));   // chaque ville pèse autant
@@ -150,10 +202,18 @@ function tableau() {
   $('plus').textContent = `Afficher les ${fmt(lignes.length)} espèces`;
   $('notes').innerHTML = `<b>Lecture.</b> Chaque case donne la part de l’espèce parmi les ${MESURE[k]} de la ville et son rang (fond vert : les 10 premières). Sans tri, les espèces sont classées par part moyenne, chaque ville pesant autant ; cliquez sur le nom d’une ville pour trier selon elle.
     ${sans.length ? `<br><b>${sans.map(v => D.villes[v]).join(', ')}</b> : l’inventaire ne distingue pas les ${MESURE[k]}, colonne${sans.length > 1 ? 's' : ''} masquée${sans.length > 1 ? 's' : ''}.` : ''}
-    « Plantés récemment » : ${Object.entries(RECENT).map(([v, d]) => `${v} ${d}`).join(' ; ')}. À Lyon, l’inventaire ne comprend que les arbres d’alignement. À Rennes, une grande partie de l’inventaire ne précise pas l’espèce. Les noms anciens ou mal orthographiés des inventaires (<i>Pirus</i>, <i>Betula verrucosa</i>…) sont ramenés au nom accepté avec GBIF ; les cultivars sans espèce restent sous leur nom de vente.
-    <br><b>Sources.</b> Inventaires d’arbres open data de Paris, Bordeaux Métropole, Rennes Métropole, Toulouse Métropole, Nantes Métropole, Strasbourg, Métropole de Lyon et Eurométropole de Metz ; stratégies : documents des villes et métropoles (liens dans chaque fiche) ; potentiel allergisant : guide <i>Végétation en ville</i> du RNSA ; règle 10-20-30 : F. S. Santamour Jr., « Trees for urban planting: diversity, uniformity, and common sense », <i>METRIA</i> 7, 1990.`;
+    « Plantés récemment » : ${D.villes.filter(n => D.meta[n].rec).map(n => `${n} ${D.meta[n].rec}`).join(' ; ')} ; ailleurs l’inventaire ne donne pas la date. Les inventaires n’ont pas tous le même périmètre (voir sous le nom de chaque ville) : à Lyon et Copenhague, seulement les arbres d’alignement ; les parts sont donc à comparer avec prudence. À Rennes, une grande partie de l’inventaire ne précise pas l’espèce. « Alignement » : rues (Berlin, Londres « Highways », Barcelone « viari », Zurich, Copenhague), fosses dans les trottoirs (Bologne), alignements (Turin), sols revêtus (Amsterdam). Les noms anciens ou mal orthographiés des inventaires (<i>Pirus</i>, <i>Betula verrucosa</i>…) sont ramenés au nom accepté avec GBIF ; les cultivars sans espèce restent sous leur nom de vente.
+    <br><b>Sources.</b> Inventaires d’arbres open data de Paris, Bordeaux Métropole, Rennes Métropole, Toulouse Métropole, Nantes Métropole, Strasbourg, Métropole de Lyon, Eurométropole de Metz, Comune di Milano, Bologna et Torino, Stadt Wien, Land Berlin (Baumbestand), Greater London Authority (London Tree Map 2025), Ajuntament de Barcelona, Stadt Zürich, Københavns Kommune et Gemeente Amsterdam ; climat CHELSA v2.1 ; stratégies : documents des villes et métropoles (liens dans chaque fiche) ; potentiel allergisant : guide <i>Végétation en ville</i> du RNSA ; règle 10-20-30 : F. S. Santamour Jr., « Trees for urban planting: diversity, uniformity, and common sense », <i>METRIA</i> 7, 1990.`;
 }
 
+$('climat').onchange = e => {
+  if (e.target.id === 'scen') scen = e.target.value;
+  if (e.target.id === 'cible') cible = e.target.value ? { ville: e.target.value } : cible;
+  dessine();
+};
+$('climat').onclick = e => { if (e.target.id !== 'choisir-ana') return;
+  const r = cible.ville ? [D.villes.indexOf(cible.ville)] : [];
+  choisies = [...r, ...analogues().slice(0, 4).map(x => x.v)]; tout = false; dessine(); };
 $('choix').onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; const n = +v;
   choisies = choisies.includes(n) ? choisies.filter(x => x !== n) : [...choisies, n]; tout = false; dessine(); };
 $('mesure').onchange = $('cherche').oninput = () => { tout = false; tableau(); };

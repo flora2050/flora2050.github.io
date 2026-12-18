@@ -240,6 +240,7 @@ function climatHTML(cl, f, ana) {
   let h = '<table>' + L4.map(([n, k, u]) => `<tr><td>${n}</td><td>${fmt(cl.att[k], u)}</td>${f ? `<td>→ <b>${fmt(f[k], u)}</b></td>` : ''}</tr>`).join('') + '</table>';
   if (f) h += `<label class="case"><input type="checkbox" id="limite" ${$('#limite')?.checked ? 'checked' : ''}> Masquer les espèces à la limite</label>`
     + `<label class="case"><input type="checkbox" id="analogues" ${$('#analogues')?.checked === false ? '' : 'checked'}> Ajouter les plantes des sites analogues</label>`
+    + `<p class="note"><a href="villes.html?clim=${f.map(x => +x.toFixed(1)).join(',')}&lieu=${encodeURIComponent($('#cherche-lieu').value.split(',')[0].trim() || 'votre site')}&c=${periode}">Les arbres que plantent aujourd'hui les villes au climat de votre 2050 →</a></p>`
     + `<p class="note">${ana.length ? `Le climat de 2050 ressemble au climat actuel de ${ana.length} maille${ana.length > 1 ? 's' : ''} (en violet, <a href="#" id="voir-ana">voir sur la carte</a>), à ${Math.round(Math.min(...ana.map(a => a.km)))}–${Math.round(Math.max(...ana.map(a => a.km)))} km.` : 'Aucune maille de France ou d\'Italie n\'a aujourd\'hui un climat assez proche.'}</p>`;
   return h;
 }
