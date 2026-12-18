@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les arbres des villes — Flora2050</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<style>
+  .page { max-width: 68rem; margin: 0 auto; padding: .5rem 1.5rem 3rem; }
+  .barre { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; margin: .8rem 0; }
+  .barre label { flex: 1 1 14rem; }
+  .chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; margin: .8rem 0 1.2rem; }
+  .chiffre { background: var(--carte); border: 1px solid var(--trait); border-radius: 8px; padding: .6rem .8rem; }
+  .chiffre b { display: block; font-size: 1.35rem; color: var(--vert); font-variant-numeric: tabular-nums; }
+  .chiffre span { font-size: .85rem; color: var(--doux); }
+  .regle { background: var(--carte); border: 1px solid var(--trait); border-radius: 8px; padding: .8rem 1rem; margin-bottom: 1.2rem; }
+  .regle h2 { margin-top: 0; }
+  .regle .lignes { display: grid; grid-template-columns: 7rem 1fr 4rem; gap: .35rem .6rem; align-items: center; font-size: .9rem; }
+  .j10 { position: relative; height: .7rem; background: var(--fond); border-radius: 99px; overflow: hidden; }
+  .j10 i { position: absolute; inset: 0 auto 0 0; background: var(--vert); border-radius: 99px; }
+  .j10 i.trop { background: var(--ocre); }
+  .j10 s { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--texte); }
+  table.inv { width: 100%; border-collapse: collapse; background: var(--carte); font-size: .92rem; }
+  table.inv th, table.inv td { padding: .4rem .5rem; border-bottom: 1px solid var(--trait); text-align: right; font-variant-numeric: tabular-nums; }
+  table.inv th { position: sticky; top: 0; background: var(--vert-clair); color: var(--vert); cursor: pointer; user-select: none; white-space: nowrap; }
+  table.inv th:nth-child(2), table.inv td:nth-child(2) { text-align: left; }
+  table.inv td.rang { color: var(--doux); width: 2.5rem; }
+  .part { display: inline-block; width: 4rem; height: .5rem; background: var(--fond); border-radius: 99px; vertical-align: middle; margin-left: .4rem; overflow: hidden; }
+  .part i { display: block; height: 100%; background: var(--vert); }
+  .plus { margin: 1rem auto; display: block; font: inherit; padding: .4rem 1rem; border: 1px solid var(--trait); border-radius: 6px; background: var(--carte); cursor: pointer; }
+  .note { color: var(--doux); font-size: .88rem; }
+  nav.pages { font-size: .95rem; margin-top: .4rem; }
+  nav.pages a { margin-right: 1rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="./" style="color:inherit;text-decoration:none">Flora2050</a></h1>
+  <p>Les arbres plantés par huit métropoles françaises, espèce par espèce, d'après leurs inventaires ouverts.</p>
+  <nav class="pages"><a href="./">Palette d'un site</a><a href="coupe.html">Étudier une coupe de rue</a><a href="a-propos.html">À propos</a></nav>
+</header>
+
+<div class="page">
+  <div class="barre">
+    <label>Ville <select id="ville"></select></label>
+    <label>Chercher une espèce <input type="search" id="cherche" placeholder="Nom français ou latin…"></label>
+    <label class="case" style="flex:0 0 auto"><input type="checkbox" id="align"> alignements seulement</label>
+  </div>
+
+  <div class="chiffres" id="chiffres"></div>
+
+  <div class="regle" id="regle"></div>
+
+  <table class="inv">
+    <thead><tr>
+      <th data-tri="rang">#</th><th data-tri="nom">Espèce</th><th data-tri="tot">Arbres</th>
+      <th data-tri="part">Part</th><th data-tri="al">Alignement</th><th data-tri="rec">Plantés récemment</th><th data-tri="villes">Villes</th>
+    </tr></thead>
+    <tbody id="corps"></tbody>
+  </table>
+  <button class="plus" id="plus" hidden>Afficher toutes les espèces</button>
+
+  <p class="note" id="notes"></p>
+</div>
+
+<script>
+const fmt = n => n.toLocaleString('fr-FR');
+const pct = (a, b) => b ? (100 * a / b) : 0;
+const RECENT = { Paris: 'arbres « jeunes »', Bordeaux: 'plantés depuis 2015', Toulouse: 'stade « jeune »', Nantes: 'moins de 20 ans', Lyon: 'plantés depuis 2015' };
+const SANS_ALIGN = new Set(['Toulouse', 'Nantes', 'Strasbourg', 'Metz']);   // pas de champ « alignement » dans ces inventaires
+const ALLERGIE = ['faible', 'modéré', 'fort'];
+let D, tri = 'tot', sens = -1, tout = false;
+
+const sel = document.getElementById('ville'), cherche = document.getElementById('cherche'), alignSeul = document.getElementById('align');
+
+fetch('dati/villes.json').then(r => r.json()).then(d => {
+  D = d;
+  sel.innerHTML = '<option value="-1">Les huit villes</option>' + d.villes.map((v, i) => `<option value="${i}">${v}</option>`).join('');
+  const p = new URLSearchParams(location.search).get('ville');
+  if (p && d.villes.includes(p)) sel.value = d.villes.indexOf(p);
+  dessine();
+});
+
+// chiffres d'une espèce pour la ville choisie (ou la somme des huit)
+function val(e, vi) {
+  if (vi >= 0) return e[4][vi];
+  return e[4].reduce((s, x) => [s[0] + x[0], s[1] + x[1], s[2] + x[2]], [0, 0, 0]);
+}
+
+function dessine() {
+  const vi = +sel.value, q = cherche.value.trim().toLowerCase(), al = alignSeul.checked;
+  const k = al ? 1 : 0;
+  const lignes = D.especes.map(e => ({ e, x: val(e, vi), n: e[4].filter(x => x[0] > 0).length })).filter(l => l.x[k] > 0);
+  const total = lignes.reduce((s, l) => s + l.x[k], 0);
+  lignes.sort((a, b) => b.x[k] - a.x[k]).forEach((l, i) => l.rang = i + 1);
+
+  // chiffres clés
+  const sans = vi >= 0 ? D.sans_espece[vi] : D.sans_espece.reduce((a, b) => a + b, 0);
+  const genres = groupe(lignes, l => l.e[0].split(' ')[0], k), familles = groupe(lignes.filter(l => l.e[2]), l => l.e[2], k);
+  const recents = lignes.reduce((s, l) => s + l.x[2], 0);
+  document.getElementById('chiffres').innerHTML = [
+    [fmt(total), al ? 'arbres d’alignement' : 'arbres avec espèce connue'],
+    [fmt(lignes.length), 'espèces et cultivars'],
+    [fmt(genres.length), 'genres'],
+    recents ? [fmt(recents), 'plantés récemment'] : null,
+    sans ? [fmt(sans), 'sans espèce renseignée'] : null,
+  ].filter(Boolean).map(([b, s]) => `<div class="chiffre"><b>${b}</b><span>${s}</span></div>`).join('');
+
+  // règle de diversité 10-20-30 (Santamour 1990)
+  const top = [[lignes[0]?.e[0], lignes[0]?.x[k] || 0, 10, 'espèce', 'espèce la plus plantée'], [genres[0]?.[0], genres[0]?.[1] || 0, 20, 'genre', 'genre le plus planté'], [familles[0]?.[0], familles[0]?.[1] || 0, 30, 'famille', 'famille la plus plantée']];
+  document.getElementById('regle').innerHTML = `<h2>Diversité : la règle 10-20-30</h2>
+    <p class="note">Pour limiter les pertes en cas de maladie ou de ravageur, un patrimoine arboré ne devrait pas dépasser 10 % d’une même espèce, 20 % d’un même genre, 30 % d’une même famille (Santamour, 1990).</p>
+    <div class="lignes">${top.map(([nom, n, seuil, niv, lib]) => { const p = pct(n, total); return `<span>${lib}</span>
+      <div class="j10" title="${nom || ''}"><i class="${p > seuil ? 'trop' : ''}" style="width:${Math.min(p, 100)}%"></i><s style="left:${seuil}%"></s></div>
+      <span><b>${fmt(Math.round(p))} %</b></span><span></span><span class="note">${niv === 'espèce' ? `<i>${nom || ''}</i>` : nom || ''}${p > seuil ? ` dépasse le seuil de ${seuil} %` : ''}</span><span></span>`; }).join('')}</div>`;
+
+  // tableau
+  const filtre = q ? lignes.filter(l => (l.e[0] + ' ' + l.e[1]).toLowerCase().includes(q)) : lignes;
+  const cle = { rang: l => l.rang, nom: l => l.e[1] || l.e[0], tot: l => l.x[0], part: l => l.x[k], al: l => l.x[1], rec: l => l.x[2], villes: l => l.n }[tri];
+  filtre.sort((a, b) => { const u = cle(a), v = cle(b); return (typeof u === 'string' ? u.localeCompare(v, 'fr') : u - v) * sens; });
+  const vus = tout || q ? filtre : filtre.slice(0, 100);
+  const pasAlign = vi >= 0 && SANS_ALIGN.has(D.villes[vi]), pasRec = vi >= 0 && !RECENT[D.villes[vi]];
+  document.getElementById('corps').innerHTML = vus.map(l => { const p = pct(l.x[k], total), a = l.e[3];
+    return `<tr><td class="rang">${l.rang}</td>
+      <td>${l.e[1] ? `<b>${l.e[1]}</b> · ` : ''}<i>${l.e[0]}</i>${a >= 1 ? ` <span class="badge inv" title="potentiel allergisant (RNSA)">allergie ${ALLERGIE[a]}</span>` : ''}</td>
+      <td>${fmt(l.x[0])}</td><td>${p >= 0.1 ? p.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '< 0,1'} %<span class="part"><i style="width:${Math.min(100, p * 4)}%"></i></span></td>
+      <td>${pasAlign ? '–' : fmt(l.x[1])}</td><td>${pasRec ? '–' : fmt(l.x[2])}</td><td>${l.n}</td></tr>`; }).join('');
+  const bouton = document.getElementById('plus');
+  bouton.hidden = tout || q || filtre.length <= 100;
+  bouton.textContent = `Afficher les ${fmt(filtre.length)} espèces`;
+
+  document.getElementById('notes').innerHTML = `<b>Lecture.</b> « Part » : pourcentage des arbres ${al ? 'd’alignement ' : ''}de ${vi >= 0 ? D.villes[vi] : 'l’ensemble des huit villes'}. « Plantés récemment » : ${Object.entries(RECENT).map(([v, d]) => `${v} ${d}`).join(' ; ')} ; ailleurs l’inventaire ne donne pas la date. L’alignement n’est pas distingué à ${[...SANS_ALIGN].join(', ')} (–). Les noms anciens ou mal orthographiés des inventaires (<i>Pirus</i>, <i>Betula verrucosa</i>…) sont ramenés au nom accepté avec GBIF ; les cultivars sans espèce restent sous leur nom de vente. ${D.sans_espece[2] > 50000 ? 'À Rennes, une grande partie de l’inventaire ne précise pas l’espèce.' : ''}
+  <br><b>Sources.</b> Inventaires d’arbres open data de Paris, Bordeaux Métropole, Rennes Métropole, Toulouse Métropole, Nantes Métropole, Strasbourg, Métropole de Lyon et Eurométropole de Metz ; potentiel allergisant : guide <i>Végétation en ville</i> du RNSA ; règle 10-20-30 : F. S. Santamour Jr., « Trees for urban planting: diversity, uniformity, and common sense », <i>METRIA</i> 7, 1990.`;
+}
+
+function groupe(lignes, f, k) {
+  const m = new Map();
+  for (const l of lignes) m.set(f(l), (m.get(f(l)) || 0) + l.x[k]);
+  return [...m].sort((a, b) => b[1] - a[1]);
+}
+
+sel.onchange = () => { tout = false; history.replaceState(null, '', +sel.value >= 0 ? `?ville=${D.villes[sel.value]}` : location.pathname); dessine(); };
+cherche.oninput = alignSeul.onchange = dessine;
+document.getElementById('plus').onclick = () => { tout = true; dessine(); };
+document.querySelectorAll('th[data-tri]').forEach(th => th.onclick = () => {
+  sens = tri === th.dataset.tri ? -sens : (th.dataset.tri === 'nom' || th.dataset.tri === 'rang' ? 1 : -1); tri = th.dataset.tri; dessine();
+});
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 // pour les zones déjà consultées.
 // À CHAQUE PUBLICATION DE NOUVELLES DONNÉES, changer VERSION : les téléphones
 // effacent alors les anciennes données et rechargent les nouvelles.
-const VERSION = '2026-12-18-lione-metz';
+const VERSION = '2026-12-18-villes-coupe';
 const COQUILLE = `coquille-${VERSION}`;   // page, script, style, icônes, Leaflet
 const DONNEES = `donnees-${VERSION}`;     // dati/ : base, zones, distributions
 const TUILES = 'tuiles';                  // fonds de carte OpenStreetMap déjà vus
@@ -10,7 +10,7 @@ const PHOTOS = 'photos';                  // photos Wikimedia déjà vues
 const MAX = { [TUILES]: 1500, [PHOTOS]: 600 };
 
 const FICHIERS = [
-  './', 'index.html', 'a-propos.html', 'app.js', 'style.css', 'manifest.webmanifest',
+  './', 'index.html', 'a-propos.html', 'villes.html', 'coupe.html', 'app.js', 'style.css', 'manifest.webmanifest',
   'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
