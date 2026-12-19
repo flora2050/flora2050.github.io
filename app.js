@@ -901,27 +901,47 @@ function syntheseHTML(liste) {
         ${coh.some(x => x.large) ? '<small>⚠ écart fort : ces plantes ne vont pas dans la même zone du site, à répartir selon l’humidité, le sol ou la lumière.</small>' : ''}</div>` : ''}
     </div>`;
 }
+// colonnes de la vue palette : « Plante » toujours, les autres au choix (gardé dans le navigateur)
+const cellEive = c => i => { const s = D.specie[i]; return s[c.i] >= 0 ? `<td title="${c.nom} ${(s[c.i] / 10).toFixed(1)} (EIVE)">${mot(c, s[c.i] / 10)}</td>` : '<td class="meta">–</td>'; };
+const COLS_VP = [
+  { k: 'pl', nom: 'Plante', w: 'pl', th: 'Plante', td: i => { const s = D.specie[i]; return `<td><b>${nomCommun(i, s)}</b> ${pastilles(i)}<br><i>${s[0]}</i> <small class="meta">${s[2] || ''}</small></td>`; } },
+  { k: 'port', nom: 'Port', w: 'port', th: 'Port', td: i => `<td>${[NOM_PORT[D.specie[i][10]], hauteur(D.specie[i][11])].filter(Boolean).join(', ') || '–'}</td>` },
+  { k: 'flo', nom: 'Floraison', w: 'flo', th: () => `Floraison<br><span class="flo mois">${'JFMAMJJASOND'.split('').map(m => `<i>${m}</i>`).join('')}</span>`, td: i => `<td>${barreFlo(floBits(i))}</td>` },
+  { k: 'coul', nom: 'Couleur des fleurs', w: 'coul', th: 'Couleur', td: i => `<td>${discrete(i) ? `${pastilles(i)} discrètes (vent)` : nomCouleurs(i) ? `${pastilles(i)} ${nomCouleurs(i)}` : '–'}</td>` },
+  { k: 'soc', nom: 'Socialité (Hansen & Stahl)', w: 'soc', th: 'Planter', td: i => { const x = socialite(i); return `<td${x ? ` title="socialité ${SOCIAL[x][0]}, estimée"` : ''}>${x ? SOCIAL[x][1] : '–'}</td>`; } },
+  ...COND.map(c => ({ k: c.k, nom: c.nom, w: 'eive', th: c.nom, td: cellEive(c) })),
+  { k: 'sec', nom: 'Sécheresse', w: 'sec', th: 'Sécheresse', td: i => `<td>${SECHE(i) ? 'résistante' : '–'}</td>` },
+  { k: 'ab', nom: 'Abeilles', w: 'ab', th: 'Abeilles', td: i => { const m = D.usi[i]?.m; return `<td class="ab">${m ? `nectar ${points(m[0])}<br>pollen ${points(m[1])}` : '–'}</td>`; } },
+  { k: 'sante', nom: 'Santé', w: 'sante', th: 'Santé', td: i => { const u = D.usi[i] || {}; return `<td>${[u.a === 2 ? 'pollen allergisant' : '', ...[...(u.t || '')].filter(c => c !== '2').map(c => TOX[c])].filter(Boolean).join(' ; ') || '–'}</td>`; } },
+  { k: 'vl', nom: 'Végétal local / pépinières', w: 'vl', th: () => regItSite != null ? 'Pépinières' : 'Végétal local', td: i => `<td>${vlCourt(palette.find(x => x.lat === D.specie[i][0])?.vl)}</td>` },
+  { k: 'liens', nom: 'Fiches (INPN, RHS)', w: 'liens', th: 'Fiches', td: i => `<td class="liens">${lienFiche(D.specie[i])}<br><a href="${urlRHS(D.specie[i][0])}" target="_blank" rel="noopener">RHS</a></td>` },
+];
+const COLS_DEFAUT = ['port', 'flo', 'L', 'M', 'R', 'N', 'ab', 'sante', 'vl', 'liens'];
+const colsVP = new Set(JSON.parse(localStorage.getItem('colonnes-vp') || 'null') || COLS_DEFAUT);
+$('#vp-cols-liste').innerHTML = COLS_VP.filter(c => c.k !== 'pl').map(c => `<label><input type="checkbox" value="${c.k}"${colsVP.has(c.k) ? ' checked' : ''}> ${c.nom}</label>`).join('')
+  + '<button class="lien" id="vp-cols-defaut">colonnes par défaut</button>';
+$('#vp-cols-liste').addEventListener('change', e => {
+  if (e.target.checked) colsVP.add(e.target.value); else colsVP.delete(e.target.value);
+  localStorage.setItem('colonnes-vp', JSON.stringify([...colsVP])); rendVuePalette();
+});
+$('#vp-cols-liste').addEventListener('click', e => {
+  if (e.target.id !== 'vp-cols-defaut') return;
+  colsVP.clear(); COLS_DEFAUT.forEach(k => colsVP.add(k)); localStorage.removeItem('colonnes-vp');
+  for (const c of $('#vp-cols-liste').querySelectorAll('input')) c.checked = colsVP.has(c.value);
+  rendVuePalette();
+});
 function rendVuePalette() {
   $('#vp-synthese').innerHTML = syntheseHTML(vpListe);
   const g = $('#vp-groupe').value, groupes = new Map();
   for (const i of vpListe) { const [o, l] = groupeDe(i, g); if (!groupes.has(l)) groupes.set(l, [o, []]); groupes.get(l)[1].push(i); }
   const tri = [...groupes].sort((a, b) => a[1][0] < b[1][0] ? -1 : a[1][0] > b[1][0] ? 1 : 0);
-  const cell = (s, c) => s[c.i] >= 0 ? `<td title="${c.nom} ${(s[c.i] / 10).toFixed(1)} (EIVE)">${mot(c, s[c.i] / 10)}</td>` : '<td class="meta">–</td>';
-  const ligne = i => {
-    const s = D.specie[i], u = D.usi[i] || {}, p = palette.find(x => x.lat === s[0]);
-    return `<tr><td><b>${nomCommun(i, s)}</b> ${pastilles(i)}<br><i>${s[0]}</i> <small class="meta">${s[2] || ''}</small></td>
-      <td>${[NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(', ') || '–'}</td><td>${barreFlo(floBits(i))}</td>
-      ${COND.map(c => cell(s, c)).join('')}
-      <td>${u.m ? `nectar ${points(u.m[0])}<br>pollen ${points(u.m[1])}` : '–'}</td>
-      <td>${[u.a === 2 ? 'pollen allergisant' : '', ...[...(u.t || '')].filter(c => c !== '2').map(c => TOX[c])].filter(Boolean).join(' ; ') || '–'}</td>
-      <td>${vlCourt(p?.vl)}</td>
-      <td class="liens">${lienFiche(s)}<br><a href="${urlRHS(s[0])}" target="_blank" rel="noopener">RHS</a></td></tr>`;
-  };
+  const cols = COLS_VP.filter(c => c.k === 'pl' || colsVP.has(c.k));
+  const ligne = i => `<tr>${cols.map(c => c.td(i)).join('')}</tr>`;
   $('#vp-note').textContent = `${vpListe.length} plante${vpListe.length > 1 ? 's' : ''}. Sol et lumière : indicateurs écologiques EIVE (milieux où l'espèce pousse spontanément). `
     + `Floraison : Guide des essences de Paris, sinon liste des plantes attractives pour les abeilles (Ministère de l'Agriculture, 2017), sinon Baseflor (Julve, flore de France) ; connue pour ${vpListe.filter(floBits).length} plante(s) sur ${vpListe.length}.`;
   $('#vp-corps').innerHTML = tri.map(([l, [, is]]) => `<h3>${l} <small>· ${is.length}</small></h3>
-    <table class="vp"><colgroup><col class="c-pl"><col class="c-port"><col class="c-flo"><col span="4" class="c-eive"><col class="c-ab"><col class="c-sante"><col class="c-vl"><col class="c-liens"></colgroup>
-    <thead><tr><th>Plante</th><th>Port</th><th>Floraison<br><span class="flo mois">${'JFMAMJJASOND'.split('').map(m => `<i>${m}</i>`).join('')}</span></th>${COND.map(c => `<th>${c.nom}</th>`).join('')}<th>Abeilles</th><th>Santé</th><th>${regItSite != null ? 'Pépinières' : 'Végétal local'}</th><th>Fiches</th></tr></thead>
+    <table class="vp"><colgroup>${cols.map(c => `<col class="c-${c.w}">`).join('')}</colgroup>
+    <thead><tr>${cols.map(c => `<th>${typeof c.th === 'function' ? c.th() : c.th}</th>`).join('')}</tr></thead>
     <tbody>${is.map(ligne).join('')}</tbody></table>`).join('');
 }
 const fermeVue = () => { $('#vue-palette').hidden = true; document.body.classList.remove('vp-ouverte'); };

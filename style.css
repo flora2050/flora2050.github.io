@@ -223,7 +223,8 @@ body.vp-ouverte { overflow: hidden; }
 table.vp { width: 100%; border-collapse: collapse; font-size: .82rem; table-layout: fixed; }
 table.vp col.c-pl { width: 15%; } table.vp col.c-port { width: 8%; } table.vp col.c-flo { width: 10.5rem; } table.vp col.c-eive { width: 7%; }
 table.vp col.c-ab { width: 7%; } table.vp col.c-sante { width: 9%; } table.vp col.c-liens { width: 6.5rem; }
-table.vp td:nth-child(8) { white-space: nowrap; }
+table.vp td.ab { white-space: nowrap; }
+table.vp col.c-coul { width: 9%; } table.vp col.c-soc { width: 9%; } table.vp col.c-sec { width: 7%; } table.vp col.c-vl { width: auto; }
 table.vp th { text-align: left; font-weight: normal; color: #777; border-bottom: 1px solid #ccc; padding: .2rem .4rem; vertical-align: bottom; }
 table.vp td { border-bottom: 1px solid #ece8de; padding: .3rem .4rem; vertical-align: top; }
 table.vp td.liens { white-space: nowrap; }
@@ -253,7 +254,7 @@ table.vp td.liens { white-space: nowrap; }
   body.vp-ouverte { overflow: visible; }
   #vue-palette { position: static; background: none; padding: 0; overflow: visible; }
   .vp-boite { padding: 0; max-width: none; }
-  .vp-barre button, .vp-barre label { display: none; }
+  .vp-barre button, .vp-barre label, .vp-cols { display: none; }
   table.vp { font-size: 8pt; } table.vp tr { break-inside: avoid; }
   table.vp col.c-pl { width: 14%; } table.vp col.c-port { width: 7%; } table.vp col.c-flo { width: 8.6rem; } table.vp col.c-eive { width: 6%; }
   table.vp col.c-ab { width: 7.5%; } table.vp col.c-sante { width: 7%; } table.vp col.c-liens { width: 4.5rem; }
@@ -262,8 +263,8 @@ table.vp td.liens { white-space: nowrap; }
 }
 /* couleurs des fleurs (Baseflor) et calendrier des cartes */
 .coul { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); vertical-align: -.05rem; margin-right: .15rem; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-.tuile b .coul { margin-left: .35rem; }
-.tuile b .coul:first-child { margin-left: 0; }
+.tuile .coul { display: inline-block; margin-left: .35rem; }
+.tuile .coul:first-child { margin-left: 0; }
 .carte-pl .social { color: var(--vert); }
 .cal-carte { margin: .5rem 0 .3rem; font-size: .75rem; }
 .cal-carte > div { display: grid; grid-template-columns: minmax(7rem, 11rem) repeat(12, 1fr); gap: 2px; align-items: center; margin-bottom: 2px; }
@@ -275,3 +276,11 @@ table.vp td.liens { white-space: nowrap; }
 .coul.disc, .cal-carte i.disc, .cal-carte > div > i.on.disc { background: repeating-linear-gradient(135deg, #c9c4b8 0 2px, #efece4 2px 4px); }
 .coul.disc { border-style: dashed; }
 .cal-carte small i.disc { display: inline-block; width: .9rem; height: .6rem; border-radius: 2px; vertical-align: -.05rem; }
+/* choix des colonnes de la vue palette */
+.vp-cols { position: relative; font-size: .9rem; }
+.vp-cols summary { cursor: pointer; padding: .25rem .7rem; border: 1px solid var(--trait); border-radius: 99px; background: var(--carte); list-style: none; }
+.vp-cols summary::-webkit-details-marker { display: none; }
+.vp-cols summary::after { content: ' ▾'; color: var(--doux); }
+.vp-cols[open] > div { position: absolute; z-index: 5; top: 2.1rem; left: 0; background: #fffdf8; border: 1px solid var(--trait); border-radius: 8px; padding: .5rem .8rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: grid; gap: .25rem; min-width: 15rem; }
+.vp-cols label { display: flex; gap: .4rem; align-items: center; white-space: nowrap; }
+.vp-cols .lien { justify-self: start; margin-top: .3rem; font-size: .82rem; }
