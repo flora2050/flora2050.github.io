@@ -764,8 +764,9 @@ async function afficheFiche(i) {
   const plus = [
     u.n ? `<div><b>Climat supporté</b> (France et Italie) : été jusqu'à ${fmt(u.n[0], '°C')}, hiver jusqu'à ${fmt(u.n[1], '°C')}, trimestre sec dès ${fmt(u.n[2], 'mm')}, bilan estival dès ${fmt(u.n[4], 'mm')}${u.n.length > 5 ? ` (le plus souvent : été ≤ ${fmt(u.n[5], '°C')}, bilan ≥ ${fmt(u.n[6], 'mm')})` : ''}</div>` : '',
     u.v ? `<div><b>En ville</b> (inventaires open data) :<table class="villes"><tr><th></th><th>arbres</th><th>alignement</th><th>récents</th></tr>`
-      + VILLES.map(([v, def], j) => u.v[j][0] ? `<tr><td>${v}</td><td>${u.v[j][0]}</td><td>${SANS_ALIGN.has(v) ? '–' : u.v[j][1]}</td><td title="${def || 'pas de date de plantation'}">${def ? u.v[j][2] : '–'}</td></tr>` : '').join('')
-      + `</table><small>Récents : ${VILLES.filter(x => x[1]).map(([v, d]) => `${v} ${d}`).join(' ; ')}. – = donnée absente.</small></div>` : '',
+      + VILLES.map(([v, def], j) => u.v[j][0] ? `<tr><td><a href="villes.html?villes=${v}&espece=${encodeURIComponent(s[0])}" title="${v} dans Les arbres des villes">${v}</a></td><td>${u.v[j][0]}</td><td>${SANS_ALIGN.has(v) ? '–' : u.v[j][1]}</td><td title="${def || 'pas de date de plantation'}">${def ? u.v[j][2] : '–'}</td></tr>` : '').join('')
+      + `</table><small><a href="villes.html?villes=${VILLES.filter((x, j) => u.v[j][0]).map(x => x[0]).join(',')}&espece=${encodeURIComponent(s[0])}">Comparer ces villes</a> · Récents : ${VILLES.filter(x => x[1]).map(([v, d]) => `${v} ${d}`).join(' ; ')}. – = donnée absente.</small></div>` : '',
+    ['arbre', 'arbuste'].includes(s[10]) && s[11] >= 30 ? `<div><b>En rue</b> : <a href="coupe.html?espece=${encodeURIComponent(s[0])}&nom=${encodeURIComponent(nomCommun(i, s))}&h=${s[11] / 10}">étudier cet arbre dans une coupe de rue</a> (ombre, vent, chaleur ressentie)</div>` : '',
     u.a !== undefined ? `<div><b>Pollen</b> : potentiel allergisant ${ALL[u.a]} (RNSA)</div>` : '',
     u.g ? guideHTML(u.g) : '',
     u.p ? plaineHTML(u.p) : '',

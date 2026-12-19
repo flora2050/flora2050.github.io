@@ -133,7 +133,9 @@ fetch('dati/villes.json').then(r => r.json()).then(d => {
   choisies = p ? p.split(',').map(v => d.villes.indexOf(v)).filter(v => v >= 0) : [];
   if (!choisies.length) choisies = analogues().slice(0, 3).map(x => x.v);
   if (cible.ville && !choisies.includes(d.villes.indexOf(cible.ville))) choisies.unshift(d.villes.indexOf(cible.ville));
+  if (q.get('espece')) $('cherche').value = q.get('espece');                 // depuis la fiche d'une espèce : …?villes=Paris,Lyon&espece=Tilia cordata
   dessine();
+  if (q.get('espece')) $('cherche').closest('.outils').scrollIntoView({ block: 'start' });
 });
 
 function groupe(v, f, k) {

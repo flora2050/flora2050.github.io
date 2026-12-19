@@ -42,12 +42,14 @@
     <h2>La rue</h2>
     <div class="ctl"><div class="titre">Ville (latitude)<output id="o-lat"></output></div><select id="lat"></select></div>
     <div class="ctl"><div class="titre">Largeur entre façades<output id="o-W"></output></div><input type="range" id="W" min="6" max="60" step="1" value="26"></div>
-    <div class="ctl"><div class="titre">Hauteur des façades<output id="o-H"></output></div><input type="range" id="H" min="3" max="50" step="1" value="18"></div>
+    <div class="ctl"><div class="titre"><span>Façade <span id="c-g">de gauche</span></span><output id="o-H"></output></div><input type="range" id="H" min="3" max="50" step="1" value="18"></div>
+    <div class="ctl"><div class="titre"><span>Façade <span id="c-d">de droite</span></span><output id="o-H2"></output></div><input type="range" id="H2" min="3" max="50" step="1" value="18"></div>
     <div class="ctl"><div class="titre">Largeur des trottoirs<output id="o-T"></output></div><input type="range" id="T" min="1" max="10" step="0.5" value="5"></div>
     <div class="ctl">Orientation de la rue<div class="choix" id="orient" data-v="90">
       <button data-v="0">nord–sud</button><button data-v="45">NE–SO</button><button data-v="90">est–ouest</button><button data-v="135">NO–SE</button></div></div>
 
     <h2>Les arbres</h2>
+    <p class="note" id="espece" hidden></p>
     <div class="ctl">Plantation<div class="choix" id="rangs" data-v="2">
       <button data-v="0">aucun</button><button data-v="1">un trottoir</button><button data-v="2">deux trottoirs</button><button data-v="3">terre-plein central</button></div></div>
     <div class="ctl">Taille adulte<div class="choix" id="taille" data-v="m">
@@ -64,6 +66,7 @@
     <div class="ctl">Jour<div class="choix" id="jourch" data-v="23.44">
       <button data-v="23.44">21 juin</button><button data-v="0">équinoxe</button><button data-v="-23.44">21 décembre</button></div></div>
     <div class="ctl"><div class="titre">Heure solaire<output id="o-h"></output></div><input type="range" id="h" min="5" max="19" step="0.25" value="15"></div>
+    <div class="ctl"><div class="titre">Température de l'air<output id="o-Ta"></output></div><input type="range" id="Ta" min="-5" max="42" step="1" value="30"></div>
     <p class="note">Heure solaire : en France, ajouter environ 2 h en été et 1 h en hiver pour l'heure légale.</p>
   </div>
 
@@ -74,8 +77,8 @@
 </div>
 
 <div class="limites note">
-  <p><b>Ce que l'outil simplifie.</b> La rue est vue en coupe et supposée longue et régulière ; les façades ont la même hauteur des deux côtés ; un rang d'arbres est traité comme une bande continue de houppiers (en réalité, l'espacement des troncs laisse passer soleil et vent). Les régimes de vent et l'îlot de chaleur nocturne suivent des relations empiriques établies pour des rues dégagées, par nuit claire et vent faible. Pour un projet, ces ordres de grandeur se vérifient avec une simulation (ENVI-met, SOLENE-microclimat) ou des mesures sur place.</p>
-  <p><b>Sources.</b> T. R. Oke, « Street design and urban canopy layer climate », <i>Energy and Buildings</i> 11, 1988 (régimes d'écoulement selon H/W) ; T. R. Oke, « Canyon geometry and the nocturnal urban heat island », <i>Journal of Climatology</i> 1, 1981 (îlot de chaleur et facteur de vue du ciel) ; C. Gromke et B. Ruck, « Influence of trees on the dispersion of pollutants in an urban street canyon », <i>Atmospheric Environment</i> 41, 2007 ; D. E. Bowler et al., « Urban greening to cool towns and cities: a systematic review », <i>Landscape and Urban Planning</i> 97, 2010.</p>
+  <p><b>Ce que l'outil simplifie.</b> La rue est vue en coupe et supposée longue et régulière ; un rang d'arbres est traité comme une bande continue de houppiers (en réalité, l'espacement des troncs laisse passer soleil et vent). Les régimes de vent et l'îlot de chaleur nocturne suivent des relations empiriques établies pour des rues dégagées, par nuit claire et vent faible. La chaleur ressentie est calculée pour un piéton au milieu de chaque trottoir, par ciel clair, avec des températures de surface simplifiées (sol au soleil nettement plus chaud que l'air, façades un peu plus chaudes) : elle donne l'écart entre soleil et ombre, pas une valeur à la décimale. Pour un projet, ces ordres de grandeur se vérifient avec une simulation (ENVI-met, SOLENE-microclimat) ou des mesures sur place.</p>
+  <p><b>Sources.</b> T. R. Oke, « Street design and urban canopy layer climate », <i>Energy and Buildings</i> 11, 1988 (régimes d'écoulement selon H/W) ; T. R. Oke, « Canyon geometry and the nocturnal urban heat island », <i>Journal of Climatology</i> 1, 1981 (îlot de chaleur et facteur de vue du ciel) ; C. Gromke et B. Ruck, « Influence of trees on the dispersion of pollutants in an urban street canyon », <i>Atmospheric Environment</i> 41, 2007 ; D. E. Bowler et al., « Urban greening to cool towns and cities: a systematic review », <i>Landscape and Urban Planning</i> 97, 2010 ; B. Addepalli et E. R. Pardyjak, « Investigation of the flow structure in step-up street canyons », <i>Boundary-Layer Meteorology</i> 148, 2013, et « A study of flow fields in step-down street canyons », <i>Environmental Fluid Mechanics</i> 15, 2015 (façades de hauteurs différentes) ; F. Lindberg, B. Holmer et S. Thorsson, « SOLWEIG 1.0 – Modelling spatial variations of 3D radiant fluxes and mean radiant temperature in complex urban settings », <i>International Journal of Biometeorology</i> 52, 2008, et norme VDI 3787 partie 2, 2008 (température moyenne radiante) ; J. Konarska et al., « Transmissivity of solar radiation through crowns of single urban trees », <i>Theoretical and Applied Climatology</i> 117, 2014. Taille des arbres choisis depuis une fiche : hauteur adulte de l'espèce (LEDA Traitbase), houppier estimé.</p>
 </div>
 
 <footer>
@@ -87,6 +90,7 @@ const $ = id => document.getElementById(id);
 const VILLES = [['Lille', 50.63], ['Metz', 49.12], ['Paris', 48.86], ['Strasbourg', 48.57], ['Rennes', 48.11], ['Nantes', 47.22],
   ['Lyon', 45.76], ['Milan', 45.46], ['Bordeaux', 44.84], ['Montpellier', 43.61], ['Toulouse', 43.6], ['Marseille', 43.3], ['Rome', 41.9], ['Bari', 41.12], ['Palerme', 38.12]];
 const TAILLES = { p: [7, 4.5, 2.5], m: [12, 7, 4], g: [22, 12, 6] };     // hauteur, diamètre du houppier, tronc (m)
+const TA_JOUR = { '23.44': 30, '0': 18, '-23.44': 6 };                    // température de l'air proposée : après-midi chaud de juin, équinoxe, décembre
 const rad = Math.PI / 180, fmt = (x, n = 0) => x.toLocaleString('fr-FR', { maximumFractionDigits: n, minimumFractionDigits: n });
 $('lat').innerHTML = VILLES.map(([v, l]) => `<option value="${l}"${v === 'Paris' ? ' selected' : ''}>${v}</option>`).join('');
 
@@ -94,11 +98,12 @@ $('lat').innerHTML = VILLES.map(([v, l]) => `<option value="${l}"${v === 'Paris'
 document.querySelectorAll('.choix').forEach(g => {
   const maj = () => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === g.dataset.v));
   g.onclick = e => { const b = e.target.closest('button'); if (!b) return; g.dataset.v = b.dataset.v;
-    if (g.id === 'taille') { const [a, d, f] = TAILLES[b.dataset.v]; $('A').value = a; $('D').value = d; $('F').value = f; }
+    if (g.id === 'taille') { const [a, d, f] = TAILLES[b.dataset.v]; $('A').value = a; $('D').value = d; $('F').value = f; $('espece').hidden = true; }
+    if (g.id === 'jourch') $('Ta').value = TA_JOUR[b.dataset.v];
     maj(); calcule(); };
   maj();
 });
-['A', 'D', 'F'].forEach(id => $(id).addEventListener('input', () => { $('taille').dataset.v = ''; $('taille').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', false)); }));
+['A', 'D', 'F'].forEach(id => $(id).addEventListener('input', () => { $('taille').dataset.v = ''; $('espece').hidden = true; $('taille').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', false)); }));
 document.querySelectorAll('input[type=range], select').forEach(e => e.addEventListener('input', calcule));
 
 // position du soleil : élévation et azimut (depuis le sud, positif vers l'ouest)
@@ -117,13 +122,14 @@ function params() {
   const W = +$('W').value, T = Math.min(+$('T').value, W / 2 - 1), A = +$('A').value, F = Math.min(+$('F').value, A - 1);
   const r = +$('D').value / 2, rv = (A - F) / 2, rangs = +$('rangs').dataset.v;
   const x0 = Math.max(1.2, T - 1), xs = rangs === 0 ? [] : rangs === 1 ? [x0] : rangs === 2 ? [x0, W - x0] : [W / 2];
-  return { W, H: +$('H').value, T, A, F, r, rv, zc: F + rv, xs, poro: +$('feuil').dataset.v, theta: +$('orient').dataset.v,
+  const HG = +$('H').value, HD = +$('H2').value;
+  return { W, HG, HD, H: (HG + HD) / 2, T, A, F, r, rv, zc: F + rv, xs, Ta: +$('Ta').value, poro: +$('feuil').dataset.v, theta: +$('orient').dataset.v,
     lat: +$('lat').value, decl: +$('jourch').dataset.v, h: +$('h').value, vent: $('vent').dataset.v };
 }
 
 // ombre au sol en un point x : 0 soleil, 1 ombre portée d'un bâtiment, entre les deux sous un houppier
 function ombre(p, d, x) {
-  if ((d > 0 && x < p.H * d) || (d < 0 && x > p.W + p.H * d)) return 1;
+  if ((d > 0 && x < p.HG * d) || (d < 0 && x > p.W + p.HD * d)) return 1;
   let t = 1;
   for (const xc of p.xs) { const c = xc + p.zc * d, l = Math.hypot(p.r, p.rv * d); if (Math.abs(x - c) <= l) t *= p.poro; }
   return 1 - t;
@@ -133,39 +139,41 @@ function partOmbre(p, s) {                  // moyenne sur la largeur de la rue 
   const d = decalage(s, p.theta), N = 120; let b = 0, a = 0;
   for (let i = 0; i < N; i++) {
     const x = (i + 0.5) * p.W / N, o = ombre(p, d, x);
-    if (o === 1 && ((d > 0 && x < p.H * d) || (d < 0 && x > p.W + p.H * d))) b++; else a += o;
+    if (o === 1 && ((d > 0 && x < p.HG * d) || (d < 0 && x > p.W + p.HD * d))) b++; else a += o;
   }
   return [b / N, a / N];
 }
 
 function calcule() {
   const p = params();
-  for (const [id, v] of [['W', `${p.W} m`], ['H', `${p.H} m`], ['T', `${p.T} m`], ['A', `${p.A} m`], ['D', `${2 * p.r} m`], ['F', `${p.F} m`],
+  for (const [id, v] of [['W', `${p.W} m`], ['H', `${p.HG} m`], ['H2', `${p.HD} m`], ['Ta', `${p.Ta} °C`], ['T', `${p.T} m`], ['A', `${p.A} m`], ['D', `${2 * p.r} m`], ['F', `${p.F} m`],
     ['lat', `${fmt(p.lat, 1)}° N`], ['h', `${Math.floor(p.h)} h ${String(Math.round((p.h % 1) * 60)).padStart(2, '0')}`]]) $('o-' + id).textContent = v;
   const hw = p.H / p.W, s = soleil(p.lat, p.decl, p.h), d = s.e > 0 ? decalage(s, p.theta) : 0;
   const n = [Math.cos(p.theta * rad), -Math.sin(p.theta * rad)];          // direction gauche → droite de la coupe
   const cotes = [cap(-n[0], -n[1]), cap(n[0], n[1])];
+  $('c-g').textContent = cotes[0]; $('c-d').textContent = cotes[1];
   dessine(p, hw, s, d, cotes);
   textes(p, hw, s, d, cotes);
 }
 
 // ---------- dessin de la coupe
 function dessine(p, hw, s, d, cotes) {
-  const M = Math.max(6, p.W * 0.25), haut = Math.max(p.H, p.A) * 1.25 + 2, L = p.W + 2 * M;
+  const M = Math.max(6, p.W * 0.25), haut = Math.max(p.HG, p.HD, p.A) * 1.25 + 2, L = p.W + 2 * M;
   const fs = Math.max(L, haut) / 42, sw = fs / 10, svg = $('coupe');
   svg.setAttribute('viewBox', `${-M} ${-haut} ${L} ${haut + fs * 2.2}`);
   let g = '';
   // ombres portées des bâtiments (volume d'ombre dans la rue)
-  if (s.e > 0 && d > 0) { const x = p.H * d; g += x <= p.W ? `<polygon points="0,0 0,${-p.H} ${x},0" fill="#5a6470" opacity=".16"/>` : `<polygon points="0,0 0,${-p.H} ${p.W},${-(p.H - p.W / d)} ${p.W},0" fill="#5a6470" opacity=".16"/>`; }
-  if (s.e > 0 && d < 0) { const x = p.W + p.H * d; g += x >= 0 ? `<polygon points="${p.W},0 ${p.W},${-p.H} ${x},0" fill="#5a6470" opacity=".16"/>` : `<polygon points="${p.W},0 ${p.W},${-p.H} 0,${-(p.H + p.W / d)} 0,0" fill="#5a6470" opacity=".16"/>`; }
+  if (s.e > 0 && d > 0) { const x = p.HG * d; g += x <= p.W ? `<polygon points="0,0 0,${-p.HG} ${x},0" fill="#5a6470" opacity=".16"/>` : `<polygon points="0,0 0,${-p.HG} ${p.W},${-(p.HG - p.W / d)} ${p.W},0" fill="#5a6470" opacity=".16"/>`; }
+  if (s.e > 0 && d < 0) { const x = p.W + p.HD * d; g += x >= 0 ? `<polygon points="${p.W},0 ${p.W},${-p.HD} ${x},0" fill="#5a6470" opacity=".16"/>` : `<polygon points="${p.W},0 ${p.W},${-p.HD} 0,${-(p.HD + p.W / d)} 0,0" fill="#5a6470" opacity=".16"/>`; }
   // sol : chaussée et trottoirs
   g += `<rect x="${-M}" y="0" width="${L}" height="${fs * 0.6}" fill="#8b8f86"/>`;
   g += `<rect x="0" y="-0.15" width="${p.T}" height="0.15" fill="#c9c4b6"/><rect x="${p.W - p.T}" y="-0.15" width="${p.T}" height="0.15" fill="#c9c4b6"/>`;
   g += `<rect x="${p.T}" y="-0.05" width="${p.W - 2 * p.T}" height="0.05" fill="#55595a"/>`;
   // bâtiments
-  g += `<rect x="${-M}" y="${-p.H}" width="${M}" height="${p.H}" fill="#d8d2c4" stroke="#9c9586" stroke-width="${sw}"/>`;
-  g += `<rect x="${p.W}" y="${-p.H}" width="${M}" height="${p.H}" fill="#d8d2c4" stroke="#9c9586" stroke-width="${sw}"/>`;
-  for (let z = 3; z < p.H - 0.5; z += 3) g += `<line x1="${-M}" x2="0" y1="${-z}" y2="${-z}" stroke="#bdb6a6" stroke-width="${sw / 2}"/><line x1="${p.W}" x2="${p.W + M}" y1="${-z}" y2="${-z}" stroke="#bdb6a6" stroke-width="${sw / 2}"/>`;
+  g += `<rect x="${-M}" y="${-p.HG}" width="${M}" height="${p.HG}" fill="#d8d2c4" stroke="#9c9586" stroke-width="${sw}"/>`;
+  g += `<rect x="${p.W}" y="${-p.HD}" width="${M}" height="${p.HD}" fill="#d8d2c4" stroke="#9c9586" stroke-width="${sw}"/>`;
+  for (let z = 3; z < p.HG - 0.5; z += 3) g += `<line x1="${-M}" x2="0" y1="${-z}" y2="${-z}" stroke="#bdb6a6" stroke-width="${sw / 2}"/>`;
+  for (let z = 3; z < p.HD - 0.5; z += 3) g += `<line x1="${p.W}" x2="${p.W + M}" y1="${-z}" y2="${-z}" stroke="#bdb6a6" stroke-width="${sw / 2}"/>`;
   // ombre au sol (bande sous la chaussée)
   if (s.e > 0) { const N = 80; for (let i = 0; i < N; i++) { const x = i * p.W / N, o = ombre(p, d, x + p.W / N / 2); if (o > 0.02) g += `<rect x="${x}" y="${fs * 0.6}" width="${p.W / N + 0.01}" height="${fs * 0.5}" fill="#2f3a2b" opacity="${o * 0.75}"/>`; } }
   // arbres
@@ -177,18 +185,18 @@ function dessine(p, hw, s, d, cotes) {
   g += vent(p, hw, fs, sw);
   // soleil
   if (s.e > 0) {
-    const ang = Math.atan2(1, -d), R = Math.min(p.W * 0.45 + haut * 0.4, haut * 0.85), cx = p.W / 2 + R * Math.cos(ang) * 0.6, cy = -Math.min(haut * 0.9, Math.max(p.H, p.A) + 1.5 + R * Math.sin(ang) * 0.2);
+    const ang = Math.atan2(1, -d), R = Math.min(p.W * 0.45 + haut * 0.4, haut * 0.85), cx = p.W / 2 + R * Math.cos(ang) * 0.6, cy = -Math.min(haut * 0.9, Math.max(p.HG, p.HD, p.A) + 1.5 + R * Math.sin(ang) * 0.2);
     g += `<circle cx="${cx}" cy="${cy}" r="${fs * 0.7}" fill="#f2b84b"/><text x="${cx}" y="${cy - fs * 1.1}" font-size="${fs * 0.8}" text-anchor="middle" fill="#8a5a12">soleil ${fmt(s.e / rad)}°</text>`;
   } else g += `<text x="${p.W / 2}" y="${-haut + fs * 1.5}" font-size="${fs}" text-anchor="middle" fill="#6b705f">soleil couché</text>`;
   // cotes
   g += `<text x="${p.W / 2}" y="${fs * 2}" font-size="${fs * 0.85}" text-anchor="middle" fill="#23281f">W = ${p.W} m</text>`;
-  g += `<text x="${-M + fs * 0.4}" y="${-p.H + fs * 1.3}" font-size="${fs * 0.85}" fill="#23281f">H = ${p.H} m</text>`;
+  g += `<text x="${-M + fs * 0.4}" y="${-p.HG + fs * 1.3}" font-size="${fs * 0.85}" fill="#23281f">${p.HG} m</text><text x="${p.W + M - fs * 0.4}" y="${-p.HD + fs * 1.3}" font-size="${fs * 0.85}" text-anchor="end" fill="#23281f">${p.HD} m</text>`;
   g += `<text x="${-M + fs * 0.3}" y="${fs * 2}" font-size="${fs * 0.8}" fill="#6b705f">façade ${cotes[0]}</text><text x="${p.W + M - fs * 0.3}" y="${fs * 2}" font-size="${fs * 0.8}" text-anchor="end" fill="#6b705f">façade ${cotes[1]}</text>`;
   svg.innerHTML = `<defs><marker id="fl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6f9a"/></marker></defs>` + g;
 }
 
 function vent(p, hw, fs, sw) {
-  const bleu = '#2f6f9a', w = sw * 2, top = -p.H - fs * 1.6, freine = p.xs.length && occupation(p) > 0.04;
+  const bleu = '#2f6f9a', w = sw * 2, top = -Math.max(p.HG, p.HD) - fs * 1.6, freine = p.xs.length && occupation(p) > 0.04;
   if (p.vent === 'para') {          // canalisation : l'air file dans l'axe, plus vite au centre
     let g = '';
     for (let i = 1; i < 5; i++) for (let j = 1; j < 4; j++) {
@@ -223,7 +231,7 @@ const occupation = p => p.xs.length * Math.PI * p.r * p.rv / (p.W * p.H);      /
 
 // ---------- résultats
 function textes(p, hw, s, d, cotes) {
-  const svf = Math.cos(Math.atan(2 * hw)), dT = 7.54 + 3.97 * Math.log(hw), occ = occupation(p);
+  const svf = vueCiel(p, p.W / 2), dT = 7.54 + 3.97 * Math.log(hw), occ = occupation(p);
   const regime = p.vent === 'para' ? null : hw < 0.3 ? ['rugosité isolée', 'les bâtiments sont trop éloignés pour se gêner : le vent replonge dans la rue et la balaie. Rue bien ventilée, exposée au vent.']
     : hw < 0.65 ? ['interférence de sillages', 'le remous derrière la façade au vent atteint la façade suivante : écoulement irrégulier, ventilation encore bonne.']
     : hw < 2 ? ['écoulement rasant', 'le vent passe au-dessus des toits et entraîne un tourbillon dans la rue : l’air de la rue se renouvelle mal, la pollution du trafic s’accumule côté façade sous le vent (à gauche).']
@@ -236,11 +244,14 @@ function textes(p, hw, s, d, cotes) {
   }
   if (p.xs.length === 2 && 2 * p.r > p.xs[1] - p.xs[0]) alertes.push('les deux rangs se touchent : voûte continue au-dessus de la chaussée');
   const bloc = (t, c) => `<div class="bloc"><h3>${t}</h3>${c}</div>`;
-  let html = bloc('Proportions', `<div class="gros">H/W = ${fmt(hw, 2)}</div><p>${hw < 0.3 ? 'Rue large, ouverte' : hw < 0.65 ? 'Rue moyennement ouverte' : hw < 2 ? 'Rue-canyon' : 'Rue très encaissée'}. Facteur de vue du ciel au centre : <b>${fmt(svf * 100)} %</b>${p.xs.length ? ', moins sous les houppiers' : ''}.</p>${[...new Set(alertes)].map(a => `<p class="alerte">⚠ ${a}.</p>`).join('')}`);
+  let html = bloc('Proportions', `<div class="gros">H/W = ${fmt(hw, 2)}</div>${p.HG !== p.HD ? `<p class="note">hauteur moyenne des deux façades, ${fmt(p.H, 1)} m</p>` : ''}<p>${hw < 0.3 ? 'Rue large, ouverte' : hw < 0.65 ? 'Rue moyennement ouverte' : hw < 2 ? 'Rue-canyon' : 'Rue très encaissée'}. Facteur de vue du ciel au centre : <b>${fmt(svf * 100)} %</b>${p.xs.length ? ', moins sous les houppiers' : ''}.</p>${[...new Set(alertes)].map(a => `<p class="alerte">⚠ ${a}.</p>`).join('')}`);
 
   let v = p.vent === 'para'
     ? `<p><b>Canalisation.</b> Le vent parallèle file dans la rue et accélère quand elle se resserre ; la rue se ventile bien. ${p.xs.length ? 'Les rangs d’arbres freinent le vent au niveau du piéton : utile en hiver, plus discutable pour l’évacuation de la pollution.' : ''}</p>`
     : `<p><b>${regime[0][0].toUpperCase() + regime[0].slice(1)}</b> : ${regime[1]}</p>`;
+  // façades inégales, vent de gauche à droite (Addepalli et Pardyjak, 2013, 2015)
+  if (p.vent === 'perp' && p.HD > p.HG * 1.2) v += `<p><b>Rue « à gradin montant »</b> : la façade qui reçoit le vent (${cotes[1]}), plus haute, rabat l'air des toits dans la rue. Le tourbillon est plus vigoureux et la rue se ventile mieux qu'avec deux façades égales ; au pied de cette façade, l'air descend et le vent peut être sensible.</p>`;
+  if (p.vent === 'perp' && p.HG > p.HD * 1.2) v += `<p><b>Rue « à gradin descendant »</b> : la rue est dans le sillage du bâtiment d'où vient le vent (façade ${cotes[0]}), plus haut. Le vent au sol est faible et l'air se renouvelle mal ; c'est la situation la moins favorable pour la pollution, à éviter de densifier par des houppiers serrés.</p>`;
   if (p.xs.length && p.vent === 'perp') v += `<p>Les houppiers occupent <b>${fmt(occ * 100)} %</b> de la coupe. ${hw >= 0.65
     ? (occ > 0.04 ? 'Ils freinent le tourbillon : dans une rue-canyon, des arbres denses font monter la concentration de polluants côté façade sous le vent (points bruns) et la baissent un peu côté façade au vent (Gromke et Ruck, 2007). Préférer des couronnes légères, espacées, qui ne touchent ni les façades ni la couronne voisine.' : 'Leur effet sur le tourbillon reste faible.')
     : 'Dans une rue ouverte, ils coupent le vent sans enfermer l’air : peu de risque d’accumulation de polluants.'}</p>`;
@@ -256,10 +267,46 @@ function textes(p, hw, s, d, cotes) {
   html += bloc('Chaleur', `<p><b>La nuit.</b> Plus la rue est encaissée, moins elle voit le ciel et moins elle se refroidit. Par nuit claire et sans vent, l’écart maximal avec la campagne est de l’ordre de <b>${hw < 0.2 ? 'quelques dixièmes de degré' : `${fmt(Math.max(0, dT), 0)} °C`}</b> pour H/W = ${fmt(hw, 2)} (relation d’Oke, 1981${hw > 3 ? ', hors de son domaine de validité' : ''}). ${p.xs.length ? 'Une voûte d’arbres dense réduit encore la vue du ciel et ralentit un peu le refroidissement nocturne.' : ''}</p>
     <p><b>Le jour.</b> Sous un houppier dense, le sol et les façades restent beaucoup plus frais qu’au soleil : le confort du piéton change nettement, alors que l’air ne gagne que quelques dixièmes à 1 ou 2 °C. Les parcs urbains sont en moyenne près de 1 °C plus frais le jour que la ville autour (Bowler et al., 2010).</p>`);
 
+  // chaleur ressentie : température moyenne radiante au milieu de chaque trottoir
+  const pts = [p.T / 2, p.W - p.T / 2], tm = pts.map(x => tmrt(p, s, x)), ref = pts.map(x => tmrt({ ...p, xs: [] }, s, x));
+  const etat = x => { if (s.e <= 0) return 'nuit'; const o = ombre(p, d, x), ob = ombre({ ...p, xs: [] }, d, x); return ob === 1 ? 'ombre des bâtiments' : o > 0.02 ? 'sous les arbres' : 'au soleil'; };
+  html += bloc('Chaleur ressentie au piéton', `<p>Température moyenne radiante, à ${$('o-h').textContent}, air à ${p.Ta} °C :</p>`
+    + pts.map((x, i) => `<p>trottoir ${cotes[i]} : <span class="gros">${fmt(tm[i])} °C</span> <span class="note">${etat(x)}${p.xs.length && Math.abs(ref[i] - tm[i]) >= 3 ? ` ; sans les arbres ${fmt(ref[i])} °C` : ''}</span></p>`).join('')
+    + courbeTmrt(p) + `<p class="note">Elle résume le rayonnement reçu par le corps (soleil direct, sol, façades, ciel) et pèse autant que la température de l'air dans le confort d'été. Au soleil d'un après-midi de juin, elle dépasse souvent 55 °C ; à l'ombre d'un houppier dense, elle reste proche de l'air (Lindberg et al., 2008 ; Konarska et al., 2014).</p>`);
+
   html += bloc('Ombre au fil du jour', courbe(p) + '<p class="note">Part de la largeur de rue à l’ombre, de l’aube au crépuscule : gris, bâtiments ; vert, arbres.</p>');
   $('res').innerHTML = html;
 }
 
+// facteur de vue du ciel au sol en x, rue longue : (cos β1 + cos β2) / 2, βi = angle du haut de chaque façade
+const vueCiel = (p, x) => (Math.cos(Math.atan2(p.HG, Math.max(x, 0.1))) + Math.cos(Math.atan2(p.HD, Math.max(p.W - x, 0.1)))) / 2;
+// température moyenne radiante d'un piéton debout (modèle simplifié dans l'esprit de SOLWEIG et de la VDI 3787 : six directions,
+// facteurs 0,22 sur les côtés et 0,06 dessus et dessous ; absorption 0,7 au rayonnement solaire, émissivité 0,97)
+function tmrt(p, s, x) {
+  const sig = 5.67e-8, K = 273.15, L = t => sig * (t + K) ** 4, jour = s.e > 0, se = jour ? Math.sin(s.e) : 0;
+  const I = jour ? 1367 * 0.7 ** ((1 / se) ** 0.678) : 0, Dh = 0.13 * I * se;           // ciel clair : direct (Meinel), diffus ≈ 13 %
+  const tau = jour ? 1 - ombre(p, decalage(s, p.theta), x) : 0;                       // part du soleil direct qui arrive au piéton
+  const svf = vueCiel(p, x), svfA = p.xs.some(xc => Math.abs(x - xc) <= p.r) ? svf * p.poro : svf;   // ciel vu à travers le houppier
+  const Gsol = tau * I * se + Dh * svfA;
+  const Tsol = p.Ta + (jour ? 22 * tau * I * se / 900 + 2 : 4), Tfac = p.Ta + (jour ? 6 : 3);      // surfaces : enrobé au soleil, façades
+  const Lhaut = svfA * 0.75 * L(p.Ta) + (svf - svfA) * 0.98 * L(p.Ta) + (1 - svf) * 0.95 * L(Tfac), Lbas = 0.95 * L(Tsol);
+  const Khaut = Dh * svfA, Kbas = 0.15 * Gsol, Kcote = 0.5 * Kbas + 0.25 * Khaut;
+  const e = s.e / rad, fp = jour ? 0.308 * Math.cos(rad * e * (1 - e * e / 48402)) : 0;  // surface projetée d'un corps debout
+  const S = 0.7 * (fp * tau * I + 0.06 * Khaut + 0.06 * Kbas + 0.88 * Kcote) + 0.97 * (0.06 * Lhaut + 0.06 * Lbas + 0.88 * (Lbas + Lhaut) / 2);
+  return (S / (0.97 * sig)) ** 0.25 - K;
+}
+function courbeTmrt(p) {          // les deux trottoirs au fil du jour, avec les arbres
+  const L = 300, Hc = 70, pts = [p.T / 2, p.W - p.T / 2], series = [[], []];
+  for (let t = 4; t <= 20; t += 0.5) { const s = soleil(p.lat, p.decl, t); pts.forEach((x, i) => series[i].push([t, tmrt(p, s, x)])); }
+  const tous = series.flat().map(v => v[1]), lo = Math.floor(Math.min(...tous) / 5) * 5, hi = Math.ceil(Math.max(...tous) / 5) * 5 || lo + 5;
+  const X = t => (t - 4) / 16 * L, Y = v => Hc - (v - lo) / (hi - lo || 1) * Hc;
+  let g = series.map((sr, i) => `<polyline fill="none" stroke="${i ? '#b5782a' : '#2f6f9a'}" stroke-width="1.6" points="${sr.map(([t, v]) => `${X(t)},${Y(v)}`).join(' ')}"/>`).join('');
+  g += `<line x1="${X(p.h)}" x2="${X(p.h)}" y1="0" y2="${Hc}" stroke="#999" stroke-dasharray="2 2"/>`;
+  for (const t of [6, 9, 12, 15, 18]) g += `<text x="${X(t)}" y="${Hc + 12}" font-size="10" text-anchor="middle" fill="#6b705f">${t} h</text>`;
+  g += `<text x="2" y="9" font-size="9" fill="#6b705f">${hi} °C</text><text x="2" y="${Hc - 2}" font-size="9" fill="#6b705f">${lo} °C</text>`;
+  const c = $('c-g').textContent, d = $('c-d').textContent;
+  return `<svg id="jour" viewBox="0 -4 ${L} ${Hc + 18}">${g}<line x1="0" x2="${L}" y1="${Hc}" y2="${Hc}" stroke="#dcd8cc"/></svg><p class="note"><span style="color:#2f6f9a">━</span> trottoir ${c} · <span style="color:#b5782a">━</span> trottoir ${d}, de l'aube au crépuscule</p>`;
+}
 function heuresSoleil(p) {          // heures de soleil direct au milieu de chaque trottoir (bâtiments seuls)
   const q = { ...p, xs: [] }, pts = [p.T / 2, p.W - p.T / 2], h = [0, 0];
   for (let t = 4; t <= 20; t += 0.1) { const s = soleil(p.lat, p.decl, t); if (s.e <= 0) continue; const d = decalage(s, p.theta);
@@ -276,6 +323,15 @@ function courbe(p) {
   return `<svg id="jour" viewBox="0 -4 ${L} ${Hc + 18}">${g}<line x1="0" x2="${L}" y1="${Hc}" y2="${Hc}" stroke="#dcd8cc"/></svg>`;
 }
 
+const qs = new URLSearchParams(location.search), hEsp = +qs.get('h');
+if (qs.get('espece') && hEsp > 0) {
+  const A = Math.min(35, Math.max(3, Math.round(hEsp * 2) / 2)), D = Math.min(20, Math.max(2, Math.round(A * 0.6 * 2) / 2)), F = Math.min(6, Math.max(2.5, Math.round(A * 0.3 * 2) / 2));
+  $('A').value = A; $('D').value = D; $('F').value = F;
+  $('taille').dataset.v = ''; $('taille').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', false));
+  const nom = qs.get('nom') || qs.get('espece');
+  $('espece').innerHTML = `<b>${nom.replace(/</g, '')}</b>${nom !== qs.get('espece') ? ` <i>${qs.get('espece').replace(/</g, '')}</i>` : ''} : hauteur adulte de l'espèce ${fmt(hEsp, 1)} m${hEsp > 35 ? ' (ramenée à 35 m)' : ''}, souvent moins en rue ; houppier et tronc estimés, à ajuster.`;
+  $('espece').hidden = false;
+}
 calcule();
 </script>
 </body>
