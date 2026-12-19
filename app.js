@@ -4,7 +4,7 @@
 //   dati/distrib/CD.json  répartition d'une espèce (fiche), chargée à la demande
 const COND = [   // indice dans la ligne espèce, libellés aux deux bouts de l'échelle EIVE (0–10)
   { k: 'L', i: 7, nom: 'Lumière',   bas: 'ombre profonde', haut: 'plein soleil', def: 7 },
-  { k: 'M', i: 4, nom: 'Humidité',  bas: 'très sec',       haut: 'inondé',       def: 5 },
+  { k: 'M', i: 4, nom: 'Humidité',  bas: 'très sec',       haut: 'inondé',       def: 5, mots: ['très sec', 'plutôt sec', 'moyen', 'frais à humide', 'humide à inondé'] },
   { k: 'R', i: 6, nom: 'Sol (pH)',  bas: 'très acide',     haut: 'calcaire',     def: 6 },
   { k: 'N', i: 5, nom: 'Fertilité', bas: 'très pauvre',    haut: 'très riche',   def: 5 },
 ];
@@ -200,7 +200,8 @@ $('#conditions').innerHTML = COND.map(c => `
     <input type="range" min="0" max="10" step="0.5" value="${c.def}" data-k="${c.k}">
     <div class="bornes"><span>${c.bas}</span><span>${c.haut}</span></div>
   </div>`).join('');
-const mot = (c, v) => v <= 2 ? c.bas : v >= 8 ? c.haut : v <= 4 ? 'plutôt ' + c.bas.replace(/^très /, '') : v >= 6 ? 'plutôt ' + c.haut.replace(/^(très|plein) /, '') : 'moyen';
+const mot = (c, v) => c.mots ? c.mots[v <= 2 ? 0 : v <= 4 ? 1 : v < 6 ? 2 : v < 8 ? 3 : 4]   // mêmes seuils ; l'humidité a ses propres mots (6 = sol frais, pas inondé)
+  : v <= 2 ? c.bas : v >= 8 ? c.haut : v <= 4 ? 'plutôt ' + c.bas.replace(/^très /, '') : v >= 6 ? 'plutôt ' + c.haut.replace(/^(très|plein) /, '') : 'moyen';
 function majCond() {
   for (const c of COND) {
     $(`#v-${c.k}`).textContent = etat[c.k].on ? `${etat[c.k].v} · ${mot(c, etat[c.k].v)}` : 'indifférent';
