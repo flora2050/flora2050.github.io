@@ -41,6 +41,7 @@ const USAGES = [
   ['sec', 'Résiste à la sécheresse', (s, u) => (s[4] >= 0 && s[4] <= 35) || u?.n?.[2] <= 60 || u?.p?.[1] === 2, 'humidité EIVE ≤ 3,5, ou présente là où l\'été cumule moins de 60 mm, ou « tolérant » à la sécheresse du sol pour Plaine Commune (Plan Arbre 2030)'],
   ['pollen', 'Sans pollen très allergisant', (s, u) => u?.a !== 2, 'exclut le potentiel allergisant « fort » du RNSA (bouleaux, cyprès, frênes, graminées…)'],
   ['mellifere', 'Mellifère', (s, u) => u?.m && Math.max(u.m[0], u.m[1]) >= 2, 'intérêt nectar ou pollen ≥ 2 sur 3 dans la Liste de plantes attractives pour les abeilles (Ministère de l\'Agriculture, 2017), pour l\'espèce ou son genre'],
+  ['sols', 'Sols pollués', (s, u) => u?.f?.some(e => e[0] !== 'A'), 'plantes citées pour stabiliser, extraire ou dégrader les polluants des sols (guide ADEME-INERIS 2017 et publications scientifiques) : liste courte, chaque fiche donne sa source'],
   ['sanstox', 'Ni toxique ni irritante', (s, u) => !/[134]/.test(u?.t || ''), 'exclut les plantes toxiques par ingestion, irritantes ou phototoxiques de l\'arrêté du 4 septembre 2020 (cours d\'école, crèches, jardins partagés)'],
 ];
 const usagesActifs = new Set();
@@ -97,6 +98,9 @@ function melliHTML(m, nom) {
 }
 // arrêté du 4 septembre 2020 (u.t, script/tossiche.py) : 1 toxique par ingestion · 2 pollen allergisant · 3 réactions cutanéomuqueuses · 4 phytophotodermatose
 const TOX = { 1: 'toxique en cas d\'ingestion', 2: 'pollen allergisant', 3: 'irritante pour la peau, les yeux, la bouche', 4: 'brûlures de la peau au soleil après contact' };
+// sols pollués et air (u.f, script/fitorimediazione.py) : [[rôle, polluants, note, source, url], …]
+const FITO = { E: 'Sols pollués, phytoextraction', S: 'Sols pollués, phytostabilisation', D: 'Sols pollués, dégradation', A: 'Air, particules' };
+const fitoHTML = f => f.map(([r, pol, note, src, url]) => `<div><b>${FITO[r]}</b> (${pol}) : ${note} · ${url ? `<a href="${url}" target="_blank" rel="noopener">${src}</a>` : src}</div>`).join('');
 const toxHTML = t => `<div><b>Santé</b> : ${[...t].map(c => TOX[c]).join(' ; ')}
   · <a href="https://www.legifrance.gouv.fr/search/all?query=SSAP2009553A" target="_blank" rel="noopener">arrêté du 4 septembre 2020</a> (information obligatoire à la vente)</div>`;
 const SANS_ALIGN = new Set(['Toulouse', 'Nantes', 'Strasbourg', 'Metz']);    // inventaires sans la mention alignement
@@ -541,6 +545,7 @@ function ligneHTML({ i, n, accord, lim = [] }) {
   if (HEMIPARASITES.has(s[0].split(' ')[0])) us.push('<span class="badge limite" title="vit en partie sur les racines d’autres plantes : se sème au pied de ses hôtes (prairies), ne s’achète pas en godet">hémiparasite, semis</span>');
   if (u.a === 2) us.push('<span class="badge pollen" title="potentiel allergisant fort (RNSA)">pollen allergisant</span>');
   if (/[134]/.test(u.t || '')) us.push(`<span class="badge tox" title="${[...u.t].map(c => TOX[c]).join(' ; ')} (arrêté du 4 septembre 2020)">${u.t.includes('1') ? 'toxique' : 'irritante'}</span>`);
+  if (usagesActifs.has('sols') && u.f) us.push(`<span class="badge ville" title="${u.f.map(e => FITO[e[0]] + ' : ' + e[1]).join(' ; ')}">sols pollués</span>`);
   if (usagesActifs.has('mellifere') && u.m) us.push(`<span class="badge melli" title="nectar ${u.m[0]}/3, pollen ${u.m[1]}/3${floraison(u.m[3]) ? ', floraison ' + floraison(u.m[3]) : ''}">mellifère</span>`);
   if (lim.length) us.push(`<span class="badge limite" title="${lim.join(' ; ')}">à la limite</span>`);
   if (n < 0) us.push('<span class="badge ana" title="observée dans les sites au climat analogue, pas encore autour du site">site analogue</span>');
@@ -710,6 +715,7 @@ async function afficheFiche(i) {
     u.p ? plaineHTML(u.p) : '',
     u.m ? melliHTML(u.m, s[0]) : '',
     u.t ? toxHTML(u.t) : '',
+    u.f ? fitoHTML(u.f) : '',
   ].join('');
   $('#fiche').innerHTML = `<button class="fermer" id="fermer-fiche">× Fermer</button>
     <div class="fiche-tete">
@@ -743,7 +749,8 @@ function basculePalette(i) {
   else palette.push({ lat: s[0], fr: s[1], fam: s[2], port: [NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(', '), statut: regItSite != null ? `${STATUT_IT[statutIt(i)]} (${nomRegIt()})` : STATUT[s[3]] || s[3], eive: COND.map(c => s[c.i] >= 0 ? s[c.i] / 10 : ''),
                       origine: regionSite || nomRegIt(), clim: D.usi[i]?.n ? `${D.usi[i].n[0]} °C / ${D.usi[i].n[1]} °C / ${D.usi[i].n[2]} mm / ${D.usi[i].n[4]} mm` : '',
                       ville: D.usi[i]?.c ? villesDe(D.usi[i], 0).map(([v, n]) => `${v} ${n}`).join(', ') : '', recent: D.usi[i]?.c ? villesDe(D.usi[i], 2).map(([v, n]) => `${v} ${n}`).join(', ') : '', pollen: D.usi[i]?.a !== undefined ? ['faible', 'modéré', 'fort'][D.usi[i].a] : '',
-                      melli: D.usi[i]?.m ? `nectar ${D.usi[i].m[0]}/3, pollen ${D.usi[i].m[1]}/3, ${floraison(D.usi[i].m[3])}` : '', sante: D.usi[i]?.t ? [...D.usi[i].t].map(c => TOX[c]).join(' ; ') : '', vl: [...new Set(vivaiLocaux(i).map(x => (D.produttori[x[0]] || [''])[0]))].join(' / ') });
+                      melli: D.usi[i]?.m ? `nectar ${D.usi[i].m[0]}/3, pollen ${D.usi[i].m[1]}/3, ${floraison(D.usi[i].m[3])}` : '', sante: D.usi[i]?.t ? [...D.usi[i].t].map(c => TOX[c]).join(' ; ') : '',
+                      fito: D.usi[i]?.f ? D.usi[i].f.map(e => `${FITO[e[0]]} (${e[1]}) : ${e[3]}`).join(' ; ') : '', vl: [...new Set(vivaiLocaux(i).map(x => (D.produttori[x[0]] || [''])[0]))].join(' / ') });
   localStorage.setItem('palette', JSON.stringify(palette)); rendPalette();
 }
 function rendPalette() {
@@ -821,8 +828,8 @@ $('#vp-garder').addEventListener('click', () => {
 });
 $('#export').addEventListener('click', () => {
   const t = [['Nom latin', 'Nom français', 'Famille', 'Port, hauteur', 'Statut', ...COND.map(c => c.nom + ' (EIVE)'), 'Région d\'origine', 'Producteurs Végétal local (cette origine)',
-              'Climat supporté (été max / hiver min / trimestre sec / bilan estival)', 'Arbres plantés par ville', 'Plantations récentes par ville', 'Potentiel allergisant (RNSA)', 'Abeilles (MAA 2017)', 'Santé (arrêté du 4/9/2020)', 'RHS'],
-             ...palette.map(p => [p.lat, p.fr, p.fam, p.port || '', p.statut, ...p.eive, p.origine || '', p.vl, p.clim || '', p.ville || '', p.recent || '', p.pollen || '', p.melli || '', p.sante || '', urlRHS(p.lat)])];
+              'Climat supporté (été max / hiver min / trimestre sec / bilan estival)', 'Arbres plantés par ville', 'Plantations récentes par ville', 'Potentiel allergisant (RNSA)', 'Abeilles (MAA 2017)', 'Santé (arrêté du 4/9/2020)', 'Sols pollués et air (source)', 'RHS'],
+             ...palette.map(p => [p.lat, p.fr, p.fam, p.port || '', p.statut, ...p.eive, p.origine || '', p.vl, p.clim || '', p.ville || '', p.recent || '', p.pollen || '', p.melli || '', p.sante || '', p.fito || '', urlRHS(p.lat)])];
   const csv = '﻿' + t.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); exporte = true; majPassi(); a.download = 'palette-vegetale.csv'; a.click();
 });
