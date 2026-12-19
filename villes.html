@@ -53,6 +53,8 @@
   .climat button.choisir { padding: .25rem .8rem; border: 1px solid var(--vert); border-radius: 99px; background: var(--vert); color: #fff; cursor: pointer; }
   .ville .lieu { color: var(--doux); font-size: .8rem; margin: -.1rem 0 .3rem; }
   @media (max-width: 700px) { .villes { grid-template-columns: 1fr; } .page { padding: .5rem .8rem 2rem; } }
+a.fiche { color: inherit; text-decoration: underline dotted #9a9483; text-underline-offset: 3px; }
+a.fiche:hover { color: var(--vert); text-decoration-style: solid; }
 </style>
 </head>
 <body>
@@ -212,11 +214,14 @@ const DOCS = {
               ['données', 'Bomen (api.data.amsterdam.nl)', 'https://api.data.amsterdam.nl/v1/docs/datasets/bomen.html']],
 };
 const TYPE_DOC = { essences: 'essences', plan: 'plan', 'données': 'données' };
+// nom d'arbre → sa fiche dans l'outil (index.html#p=code TAXREF ou −GBIF) ; sans lien si l'espèce n'est pas dans la flore du site
+const lienFiche = (c, html, nom) => c ? `<a class="fiche" href="index.html#p=${c}" title="Fiche de ${nom.replace(/"/g, '')} dans Flora2050">${html}</a>` : html;
 const docsHTML = nom => (DOCS[nom] || []).length ? `<h3>Documents de référence</h3><ul class="docs">${[...DOCS[nom]].sort((a, b) => ['essences', 'plan', 'données'].indexOf(a[0]) - ['essences', 'plan', 'données'].indexOf(b[0]))
   .map(([t, l, u]) => `<li><span class="type ${t === 'données' ? 'donnees' : t}">${TYPE_DOC[t]}</span> <a href="${u}" target="_blank" rel="noopener">${l}</a></li>`).join('')}</ul>` : '';
 function carteVille(v) {
   const nom = D.villes[v], t = D.tot[v][0], esp = groupe(v, e => e[0], 0), gen = groupe(v, e => e[0].split(' ')[0], 0), fam = groupe(v, e => e[2] || '?', 0);
-  const nomFr = Object.fromEntries(D.especes.map(e => [e[0], e[1]]));
+  const nomFr = Object.fromEntries(D.especes.map(e => [e[0], e[1]])), code = Object.fromEntries(D.especes.map(e => [e[0], e[5]]));
+  const nomLien = n => lienFiche(code[n], nomFr[n] || `<i>${n}</i>`, n);
   const r3 = [['espèce', esp[0], 10], ['genre', gen[0], 20], ['famille', fam[0], 30]].map(([niv, x, seuil]) => { const p = pc(x?.[1] || 0, t);
     return `<span>${niv}</span><div class="j10" title="${x?.[0] || ''} · seuil ${seuil} %"><i class="${p > seuil ? 'trop' : ''}" style="width:${Math.min(p, 100)}%"></i><s style="left:${seuil}%"></s></div><span class="${p > seuil ? 'trop-t' : ''}">${Math.round(p)} %</span>`; }).join('');
   const rec = D.tot[v][2] ? groupe(v, e => e[0], 2).slice(0, 5) : [];
@@ -225,8 +230,8 @@ function carteVille(v) {
   return `<article class="ville"><h2>${nom}</h2>
     <div class="lieu">${m.pays} · ${m.ambito}${c ? `<br>été ${fmtC(c[0], '°C')} · hiver ${fmtC(c[1], '°C')} · ${fmtC(c[2], 'mm')}/an` : ''}</div>
     <div class="chiffres">${fmt(t)} arbres · ${fmt(esp.length)} espèces${D.sans_espece[v] ? ` · ${fmt(D.sans_espece[v])} sans espèce` : ''}</div>
-    <h3>Essences principales</h3><ol>${esp.slice(0, 5).map(([n, x]) => `<li>${nomFr[n] || `<i>${n}</i>`} <span class="note">${pcT(pc(x, t))}</span></li>`).join('')}</ol>
-    <h3>Ce qu’elle plante aujourd’hui</h3>${rec.length ? `<ol>${rec.map(([n, x]) => `<li>${nomFr[n] || `<i>${n}</i>`} <span class="note">${pcT(pc(x, D.tot[v][2]))}</span></li>`).join('')}</ol><p class="note">${m.rec} : ${fmt(D.tot[v][2])} arbres</p>` : '<p class="note">L’inventaire ne donne pas l’âge ni la date de plantation.</p>'}
+    <h3>Essences principales</h3><ol>${esp.slice(0, 5).map(([n, x]) => `<li>${nomLien(n)} <span class="note">${pcT(pc(x, t))}</span></li>`).join('')}</ol>
+    <h3>Ce qu’elle plante aujourd’hui</h3>${rec.length ? `<ol>${rec.map(([n, x]) => `<li>${nomLien(n)} <span class="note">${pcT(pc(x, D.tot[v][2]))}</span></li>`).join('')}</ol><p class="note">${m.rec} : ${fmt(D.tot[v][2])} arbres</p>` : '<p class="note">L’inventaire ne donne pas l’âge ni la date de plantation.</p>'}
     <h3>Diversité (règle 10-20-30)</h3><div class="r3">${r3}</div>
     ${txt ? `<h3>Stratégie</h3><p class="strat">${txt} <a href="${url}" target="_blank" rel="noopener">source</a></p>` : ''}
     ${docsHTML(nom)}
@@ -258,7 +263,7 @@ function tableau() {
   if (q) lignes = lignes.filter(l => (l.e[0] + ' ' + l.e[1]).toLowerCase().includes(q));
   const vus = tout || q ? lignes : lignes.slice(0, 50);
   $('tete').innerHTML = `<tr><th data-tri="">Espèce${c < 0 ? ' <small>(part moyenne)</small>' : ''}</th>${cols.map(v => `<th data-tri="${v}" class="${v === tri ? 'actif' : ''}">${D.villes[v]}</th>`).join('')}</tr>`;
-  $('corps').innerHTML = vus.map(l => `<tr><td>${l.e[1] ? `<b>${l.e[1]}</b> · ` : ''}<i>${l.e[0]}</i>${l.e[3] >= 2 ? ' <span class="badge inv" title="potentiel allergisant (RNSA)">allergie forte</span>' : ''}</td>${cols.map((v, j) => {
+  $('corps').innerHTML = vus.map(l => `<tr><td>${lienFiche(l.e[5], `${l.e[1] ? `<b>${l.e[1]}</b> · ` : ''}<i>${l.e[0]}</i>`, l.e[0])}${l.e[3] >= 2 ? ' <span class="badge inv" title="potentiel allergisant (RNSA)">allergie forte</span>' : ''}</td>${cols.map((v, j) => {
       const r = rangs.get(v).get(l.e[0]);
       return l.p[j] > 0 ? `<td class="${r <= 10 ? 'top' : ''}">${pcT(l.p[j])}<span class="part"><i style="width:${Math.min(100, l.p[j] * 4)}%"></i></span><small>${r}<sup>e</sup></small></td>` : '<td class="note">–</td>'; }).join('')}</tr>`).join('');
   $('plus').hidden = tout || q || lignes.length <= 50;
