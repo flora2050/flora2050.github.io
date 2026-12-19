@@ -260,3 +260,18 @@ table.vp td.liens { white-space: nowrap; }
   .flo i { width: .58rem; } .vp-barre { position: static; }
   .flo i { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+/* couleurs des fleurs (Baseflor) et calendrier des cartes */
+.coul { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); vertical-align: -.05rem; margin-right: .15rem; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.tuile b .coul { margin-left: .35rem; }
+.tuile b .coul:first-child { margin-left: 0; }
+.carte-pl .social { color: var(--vert); }
+.cal-carte { margin: .5rem 0 .3rem; font-size: .75rem; }
+.cal-carte > div { display: grid; grid-template-columns: minmax(7rem, 11rem) repeat(12, 1fr); gap: 2px; align-items: center; margin-bottom: 2px; }
+.cal-carte .cc-mois i { font-style: normal; text-align: center; color: var(--doux); }
+.cal-carte .cc-nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: .3rem; }
+.cal-carte > div > i { height: .7rem; background: #efece4; border-radius: 2px; }
+.cal-carte > div > i.on { border: 1px solid rgba(0,0,0,.18); }
+.cal-carte em { grid-column: 2 / -1; color: var(--doux); font-size: .72rem; }
+.coul.disc, .cal-carte i.disc, .cal-carte > div > i.on.disc { background: repeating-linear-gradient(135deg, #c9c4b8 0 2px, #efece4 2px 4px); }
+.coul.disc { border-style: dashed; }
+.cal-carte small i.disc { display: inline-block; width: .9rem; height: .6rem; border-radius: 2px; vertical-align: -.05rem; }

@@ -108,6 +108,38 @@ function melliHTML(m, nom) {
     ${m[4] ? `(valeur donnée pour le genre <i>${nom.split(' ')[0]}</i>) ` : ''}${m[5] ? '; peut devenir envahissante dans certains milieux ' : ''}
     · <a href="https://agriculture.gouv.fr/telecharger/85673" target="_blank" rel="noopener">liste du Ministère de l'Agriculture, 2017</a> (confiance ${points(m[2])})</div>`;
 }
+// Baseflor, Julve 1998 ff. (u.b, script/baseflor.py) : [floraison 12×0/1, couleurs « jaune,blanc », type biologique, 1 = pollinisée par le vent]
+// Baseflor n'a ni rouge ni violet : « rose » couvre aussi les rouges et pourpres, « bleu » les violets
+const COUL = { jaune: ['#e8c22e', 'jaunes'], blanc: ['#f7f4ec', 'blanches'], rose: ['#d9739b', 'roses à pourpres'], bleu: ['#6f7fd1', 'bleues à violettes'],
+  vert: ['#9bb36a', 'vertes'], marron: ['#8b5e3c', 'brunes'], noir: ['#3a3a3a', 'noires'] };
+// fleurs discrètes : pollinisées par le vent (chatons, épillets), sauf si la liste MAA en fait une plante pour les abeilles (tilleuls, saules)
+const discrete = i => { const u = D.usi[i]; return !!u?.b?.[3] && !(u.m && Math.max(u.m[0], u.m[1]) >= 2); };
+const couleurs = i => discrete(i) ? [] : (D.usi[i]?.b?.[1] || '').split(',').filter(c => COUL[c]);
+const DISC = 'fleurs discrètes, pollinisées par le vent';
+const pastilles = i => discrete(i) ? `<span class="coul disc" title="${DISC}"></span>` : couleurs(i).map(c => `<span class="coul" style="background:${COUL[c][0]}" title="fleurs ${COUL[c][1]}"></span>`).join('');
+const nomCouleurs = i => discrete(i) ? DISC : couleurs(i).map(c => COUL[c][1]).join(', ');
+const URL_BASEFLOR = 'https://www.tela-botanica.org/projets/phytosociologie/porte-documents/';
+function fleursHTML(i) {
+  const b = D.usi[i]?.b; if (!b || !(b[0] || couleurs(i).length || discrete(i))) return '';
+  const c = discrete(i) || couleurs(i).length;
+  return `<div><b>Fleurs</b> : ${c ? `${pastilles(i)} ${nomCouleurs(i)}` : ''}${b[0] && c ? ' ; ' : ''}${b[0] ? `floraison ${floraison(b[0])}` : ''}${socialite(i) ? ` · plantation ${SOCIAL[socialite(i)][1]} (${SOCIAL[socialite(i)][0]}, estimée)` : ''}
+    · <a href="${URL_BASEFLOR}" target="_blank" rel="noopener">Baseflor</a> (Julve, flore de France)</div>`;
+}
+// socialité de Hansen & Stahl (Die Stauden und ihre Lebensbereiche) : comment planter une vivace, de l'individu isolé à la nappe.
+// Estimée ici d'après le mode de croissance (type biologique Baseflor : stolons, rhizomes, tiges couchées, touffes, rosettes, bulbes) et la hauteur.
+const SOCIAL = { I: ['I', 'isolée ou par 1 à 3'], II: ['II', 'par petits groupes de 3 à 10'], III: ['III', 'par groupes de 10 à 20'],
+  IV: ['IV', 'en colonies, par nappes'], V: ['V', 'en grandes surfaces'], S: ['IV', 'à semer, en nappe'] };
+function socialite(i) {
+  const s = D.specie[i], p = s[10], h = s[11], tb = (D.usi[i]?.b?.[2] || '').replace(/\(.*?\)/g, '').toLowerCase();
+  if (!['vivace', 'graminoide', 'fougere', 'bulbeuse', 'annuelle', 'sous-arbrisseau'].includes(p)) return null;
+  if (p === 'annuelle' || /^t/.test(tb)) return 'S';                             // annuelles : semis en nappe
+  if (p === 'bulbeuse' || /bul|tub/.test(tb)) return 'III';
+  if (/sto|rhi|rep|cou|rpt/.test(tb)) return h > 0 && h <= 4 ? 'V' : 'IV';        // s'étendent : stolons, rhizomes, tiges couchées
+  if (/^c/.test(tb) && h > 0 && h <= 6) return 'IV';                              // chaméphytes bas : tapis (thym, pervenche)
+  if (h <= 0) return null;
+  if (p === 'graminoide') return h >= 15 ? 'I' : h >= 5 ? 'II' : 'III';           // les grandes touffes isolées : miscanthus, herbe de la pampa
+  return h >= 10 ? 'I' : h >= 5 ? 'II' : 'III';                                   // touffes et rosettes : selon la hauteur
+}
 // arrêté du 4 septembre 2020 (u.t, script/tossiche.py) : 1 toxique par ingestion · 2 pollen allergisant · 3 réactions cutanéomuqueuses · 4 phytophotodermatose
 const TOX = { 1: 'toxique en cas d\'ingestion', 2: 'pollen allergisant', 3: 'irritante pour la peau, les yeux, la bouche', 4: 'brûlures de la peau au soleil après contact' };
 // sols pollués et air (u.f, script/fitorimediazione.py) : [[rôle, polluants, note, source, url], …]
@@ -506,6 +538,17 @@ function profilSVG(membres) {   // coupe : une barre par plante, hauteur sur éc
   return `<svg class="profil" viewBox="0 0 ${membres.length * W} ${H + 2}" role="img" aria-label="Profil des hauteurs">${hs.map((h, k) =>
     `<rect x="${k * W + 3}" y="${H - y(h) + 1}" width="${W - 6}" height="${y(h)}" rx="2" class="r-${membres[k].role}"><title>${D.specie[membres[k].i][0]} · ${hauteur(h) || 'hauteur inconnue'}</title></rect>`).join('')}</svg>`;
 }
+// calendrier de la communauté : une ligne par plante, les mois en fleur dans la couleur de la fleur
+function calendrierCarte(membres) {
+  const lignes = membres.map(x => [x, floBits(x.i)]), connus = lignes.filter(l => l[1]);
+  if (connus.length < 2) return '';
+  const tot = Array(12).fill(0); for (const [x, b] of connus) if (!discrete(x.i)) [...b].forEach((v, k) => tot[k] += +v);
+  const trous = MOIS.filter((m, k) => k >= 2 && k <= 9 && !tot[k]);
+  const fond = x => COUL[couleurs(x.i)[0]]?.[0] || '#aaa597';                       // gris : couleur non renseignée
+  return `<div class="cal-carte" role="img" aria-label="Calendrier de floraison"><div class="cc-mois"><span></span>${'JFMAMJJASOND'.split('').map(m => `<i>${m}</i>`).join('')}</div>`
+    + lignes.map(([x, b]) => `<div><span class="cc-nom">${D.specie[x.i][1] || D.specie[x.i][0]}</span>${b ? [...b].map((v, k) => `<i${v === '1' ? (discrete(x.i) ? ` class="on disc" title="${MOIS[k]} : ${DISC}"` : ` class="on" style="background:${fond(x)}" title="${MOIS[k]}"`) : ` title="${MOIS[k]}"`}></i>`).join('') : '<em>floraison non renseignée</em>'}</div>`).join('')
+    + `<small>${trous.length ? `aucune fleur visible en ${trous.join(', ')}` : 'des fleurs visibles sans interruption de mars à octobre'}${connus.some(([x]) => discrete(x.i)) ? ' · <i class="disc"></i> fleurs discrètes (vent)' : ''} · ${connus.length} plantes renseignées sur ${membres.length}</small></div>`;
+}
 function carteHTML(c, k) {
   let m = [...c.membres];
   if (ordreCartes === 'hauteur') m.sort((a, b) => D.specie[b.i][11] - D.specie[a.i][11]);
@@ -514,11 +557,11 @@ function carteHTML(c, k) {
   const lignes = m.map(x => {
     const s = D.specie[x.i], ph = D.foto[x.i], nom = ROLES.find(r => r[0] === x.role);
     return `<li><span class="pastille r-${x.role}" title="${nom[2]}"></span>${ph ? `<img loading="lazy" src="${vignette(ph[0])}" alt="">` : '<span class="img-vide"></span>'}
-      <span><b>${s[1] || s[0]}</b> <i>${s[0]}</i><br><small>${nom[1]}${s[11] > 0 ? ' · ' + hauteur(s[11]) : ''}${SANITAIRE[genre(x.i)] ? ` · <span class="alerte">⚠ ${SANITAIRE[genre(x.i)]}</span>` : ''}${vivaiLocaux(x.i).length ? ' · ' + etiqVivai() : ''}${x.n < 0 ? ' · site analogue' : ''}</small></span></li>`;
+      <span><b>${s[1] || s[0]}</b> ${pastilles(x.i)} <i>${s[0]}</i><br><small>${nom[1]}${s[11] > 0 ? ' · ' + hauteur(s[11]) : ''}${socialite(x.i) ? ` · <span class="social" title="socialité ${SOCIAL[socialite(x.i)][0]} (Hansen & Stahl), estimée d'après le mode de croissance et la hauteur : planter ${SOCIAL[socialite(x.i)][1]}">${SOCIAL[socialite(x.i)][1]}</span>` : ''}${SANITAIRE[genre(x.i)] ? ` · <span class="alerte">⚠ ${SANITAIRE[genre(x.i)]}</span>` : ''}${vivaiLocaux(x.i).length ? ' · ' + etiqVivai() : ''}${x.n < 0 ? ' · site analogue' : ''}</small></span></li>`;
   }).join('');
   return `<article class="carte-pl"><header><h3>${c.mil.nom}</h3><span class="note">${c.mil.desc}</span>
       <span class="cohesion" title="affinité moyenne entre les plantes (phi de co-présence, 0 = indépendantes)">cohésion ${c.cohesion.toFixed(2).replace('.', ',')}</span></header>
-    ${profilSVG(m)}<ul>${lignes}</ul>
+    ${profilSVG(m)}<ul>${lignes}</ul>${calendrierCarte(m)}
     <footer><span class="note">${m.length} plantes · ${vl} en ${etiqVivai()}</span>
       <button data-carte="${k}" data-membres="${m.map(x => x.i).join(',')}">+ toute la carte à la palette</button></footer></article>`;
 }
@@ -725,6 +768,7 @@ async function afficheFiche(i) {
     u.a !== undefined ? `<div><b>Pollen</b> : potentiel allergisant ${ALL[u.a]} (RNSA)</div>` : '',
     u.g ? guideHTML(u.g) : '',
     u.p ? plaineHTML(u.p) : '',
+    fleursHTML(i),
     u.m ? melliHTML(u.m, s[0]) : '',
     u.t ? toxHTML(u.t) : '',
     u.f ? fitoHTML(u.f) : '',
@@ -784,6 +828,7 @@ function groupeDe(i, g) {                                            // → [ord
   const s = D.specie[i];
   if (g === 'strate') { const st = strateDe(i); return [STRATES.indexOf(st), st[1]]; }
   if (g === 'famille') return [s[2] || '~', s[2] || 'famille inconnue'];
+  if (g === 'couleur') { if (discrete(i)) return [8, 'Fleurs discrètes (vent)']; const c = couleurs(i)[0]; return c ? [Object.keys(COUL).indexOf(c), `Fleurs ${COUL[c][1]}`] : [9, 'couleur non renseignée']; }
   if (g === 'floraison') { const b = floBits(i); if (!b) return [13, 'floraison non renseignée']; const on = [...b].map(Number);
     const d = on.findIndex((x, k) => x && !on[(k + 11) % 12]); return d < 0 ? [12, 'toute l\'année'] : [d, `à partir ${/^[ao]/.test(MOIS[d]) ? 'd’' : 'de '}${MOIS[d]}`]; }
   const c = COND.find(x => x.k === g), v = s[c.i];
@@ -793,7 +838,7 @@ function groupeDe(i, g) {                                            // → [ord
 }
 const vlCourt = v => { const l = (v || '').split(' / ').filter(Boolean);
   return !l.length ? '–' : l.length <= 2 ? l.join(', ') : `<span title="${l.join(', ')}">${l.slice(0, 2).join(', ')} <b>+${l.length - 2}</b></span>`; };
-const floBits = i => D.usi[i]?.g?.[8]?.fl || D.usi[i]?.m?.[3] || '';   // mois de floraison : Guide de Paris, puis liste MAA
+const floBits = i => D.usi[i]?.g?.[8]?.fl || D.usi[i]?.m?.[3] || D.usi[i]?.b?.[0] || '';   // mois de floraison : Guide de Paris, liste MAA, puis Baseflor
 const barreFlo = b => b ? `<span class="flo" title="${floraison(b)}">${[...b].map((x, k) => `<i class="${x === '1' ? 'on' : ''}" title="${MOIS[k]}"></i>`).join('')}</span>` : '<span class="meta">–</span>';
 function vuePalette(liste, partagee = false) {
   vpListe = liste; vpPartagee = partagee;
@@ -810,11 +855,11 @@ function syntheseHTML(liste) {
   // calendrier : plantes en fleur et en fruit par mois
   const fl = Array(12).fill(0), fr = Array(12).fill(0); let nFl = 0, nFr = 0;
   for (const i of liste) { const b = floBits(i), f = D.usi[i]?.g?.[8]?.fr;
-    if (b) { nFl++; [...b].forEach((x, k) => fl[k] += +x); } if (f) { nFr++; [...f].forEach((x, k) => fr[k] += +x); } }
-  const max = Math.max(1, ...fl, ...fr);
+    if (b && !discrete(i)) { nFl++; [...b].forEach((x, k) => fl[k] += +x); } if (f) { nFr++; [...f].forEach((x, k) => fr[k] += +x); } }
+  const max = Math.max(1, ...fl, ...fr), nDisc = liste.filter(i => floBits(i) && discrete(i)).length;
   const trous = nFl >= 3 ? MOIS.filter((m, k) => k >= 2 && k <= 9 && !fl[k]) : [];   // mars–octobre sans floraison
   const cal = `<div class="vp-cal">${MOIS.map((m, k) => `<div title="${m} : ${fl[k]} en fleur, ${fr[k]} en fruit"><span class="b fl" style="height:${fl[k] / max * 3}rem"></span><span class="b fr" style="height:${fr[k] / max * 3}rem"></span><i>${m[0].toUpperCase()}</i></div>`).join('')}</div>
-    <small><span class="pt fl"></span> en fleur (${nFl} plante${nFl > 1 ? 's' : ''} renseignée${nFl > 1 ? 's' : ''}) · <span class="pt fr"></span> en fruit (${nFr})${trous.length ? ` · <b>aucune floraison en ${trous.join(', ')}</b>` : ''}</small>`;
+    <small><span class="pt fl"></span> en fleur (${nFl} plante${nFl > 1 ? 's' : ''} renseignée${nFl > 1 ? 's' : ''}${nDisc ? `, sans les ${nDisc} à fleurs discrètes pollinisées par le vent` : ''}) · <span class="pt fr"></span> en fruit (${nFr})${trous.length ? ` · <b>aucune floraison en ${trous.join(', ')}</b>` : ''}</small>`;
   // strates
   const st = STRATES.map(x => [x[1], liste.filter(i => strateDe(i) === x).length]).filter(x => x[1]);
   // diversité 10-20-30 (Santamour) : au plus 10 % d'une espèce, 20 % d'un genre, 30 % d'une famille — sur le nombre d'espèces
@@ -828,6 +873,7 @@ function syntheseHTML(liste) {
   // usages et contraintes
   const mel = liste.filter(i => { const m = D.usi[i]?.m; return m && Math.max(m[0], m[1]) >= 2; }).length;
   const sec = liste.filter(SECHE).length;
+  const coul = Object.keys(COUL).map(c => [c, liste.filter(i => couleurs(i).includes(c)).length]).filter(x => x[1]), disc = liste.filter(discrete).length;
   const tox = liste.filter(i => /[134]/.test(D.usi[i]?.t || '')).length, all = liste.filter(i => D.usi[i]?.a === 2).length;
   // services Sésame (Guide de Paris)
   const sv = [0, 1, 2].map(k => { const v = liste.map(i => D.usi[i]?.g?.[8]?.sv?.[k]).filter(x => x != null); return v.length ? [v.reduce((a, b) => a + b, 0) / v.length, v.length] : null; });
@@ -843,6 +889,7 @@ function syntheseHTML(liste) {
         ${tuile('Diversité', `${fam.length} familles, ${gen.length} genres`, alerteDiv.length ? '⚠ règle 10-20-30 : ' + alerteDiv.join(' ; ') : 'règle 10-20-30 respectée')}
         ${tuile(regItSite != null ? 'Indigènes de la région' : 'Indigènes', pc(ind))}
         ${tuile(regItSite != null ? 'En pépinière régionale' : 'En Végétal local', pc(vl))}
+        ${coul.length || disc ? tuile('Couleurs des fleurs', coul.map(([c, n]) => `<span class="coul" style="background:${COUL[c][0]}"></span>${n}`).join(' ') + (disc ? ` <span class="coul disc"></span>${disc}` : ''), [...coul.map(([c, n]) => `${n} ${COUL[c][1]}`), disc ? `${disc} discrètes (vent)` : ''].filter(Boolean).join(', ')) : ''}
         ${tuile('Mellifères', pc(mel), 'nectar ou pollen ≥ 2/3')}
         ${tuile('Résistent à la sécheresse', pc(sec), 'EIVE, Guide de Paris, Plaine Commune')}
         ${tuile('Santé', `${tox} toxique${tox > 1 ? 's' : ''} ou irritante${tox > 1 ? 's' : ''} · ${all} pollen allergisant`)}
@@ -860,7 +907,7 @@ function rendVuePalette() {
   const cell = (s, c) => s[c.i] >= 0 ? `<td title="${c.nom} ${(s[c.i] / 10).toFixed(1)} (EIVE)">${mot(c, s[c.i] / 10)}</td>` : '<td class="meta">–</td>';
   const ligne = i => {
     const s = D.specie[i], u = D.usi[i] || {}, p = palette.find(x => x.lat === s[0]);
-    return `<tr><td><b>${nomCommun(i, s)}</b><br><i>${s[0]}</i> <small class="meta">${s[2] || ''}</small></td>
+    return `<tr><td><b>${nomCommun(i, s)}</b> ${pastilles(i)}<br><i>${s[0]}</i> <small class="meta">${s[2] || ''}</small></td>
       <td>${[NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(', ') || '–'}</td><td>${barreFlo(floBits(i))}</td>
       ${COND.map(c => cell(s, c)).join('')}
       <td>${u.m ? `nectar ${points(u.m[0])}<br>pollen ${points(u.m[1])}` : '–'}</td>
@@ -869,7 +916,7 @@ function rendVuePalette() {
       <td class="liens">${lienFiche(s)}<br><a href="${urlRHS(s[0])}" target="_blank" rel="noopener">RHS</a></td></tr>`;
   };
   $('#vp-note').textContent = `${vpListe.length} plante${vpListe.length > 1 ? 's' : ''}. Sol et lumière : indicateurs écologiques EIVE (milieux où l'espèce pousse spontanément). `
-    + `Floraison : Guide des essences de Paris, sinon liste des plantes attractives pour les abeilles (Ministère de l'Agriculture, 2017) ; connue pour ${vpListe.filter(floBits).length} plante(s) sur ${vpListe.length}.`;
+    + `Floraison : Guide des essences de Paris, sinon liste des plantes attractives pour les abeilles (Ministère de l'Agriculture, 2017), sinon Baseflor (Julve, flore de France) ; connue pour ${vpListe.filter(floBits).length} plante(s) sur ${vpListe.length}.`;
   $('#vp-corps').innerHTML = tri.map(([l, [, is]]) => `<h3>${l} <small>· ${is.length}</small></h3>
     <table class="vp"><colgroup><col class="c-pl"><col class="c-port"><col class="c-flo"><col span="4" class="c-eive"><col class="c-ab"><col class="c-sante"><col class="c-vl"><col class="c-liens"></colgroup>
     <thead><tr><th>Plante</th><th>Port</th><th>Floraison<br><span class="flo mois">${'JFMAMJJASOND'.split('').map(m => `<i>${m}</i>`).join('')}</span></th>${COND.map(c => `<th>${c.nom}</th>`).join('')}<th>Abeilles</th><th>Santé</th><th>${regItSite != null ? 'Pépinières' : 'Végétal local'}</th><th>Fiches</th></tr></thead>
@@ -893,8 +940,8 @@ $('#vp-garder').addEventListener('click', () => {
 });
 $('#export').addEventListener('click', () => {
   const t = [['Nom latin', 'Nom français', 'Famille', 'Port, hauteur', 'Statut', ...COND.map(c => c.nom + ' (EIVE)'), 'Région d\'origine', 'Producteurs Végétal local (cette origine)',
-              'Climat supporté (été max / hiver min / trimestre sec / bilan estival)', 'Arbres plantés par ville', 'Plantations récentes par ville', 'Potentiel allergisant (RNSA)', 'Abeilles (MAA 2017)', 'Santé (arrêté du 4/9/2020)', 'Sols pollués et air (source)', 'RHS'],
-             ...palette.map(p => [p.lat, p.fr, p.fam, p.port || '', p.statut, ...p.eive, p.origine || '', p.vl, p.clim || '', p.ville || '', p.recent || '', p.pollen || '', p.melli || '', p.sante || '', p.fito || '', urlRHS(p.lat)])];
+              'Climat supporté (été max / hiver min / trimestre sec / bilan estival)', 'Arbres plantés par ville', 'Plantations récentes par ville', 'Potentiel allergisant (RNSA)', 'Abeilles (MAA 2017)', 'Santé (arrêté du 4/9/2020)', 'Sols pollués et air (source)', 'Floraison', 'Couleur des fleurs (Baseflor)', 'Socialité (Hansen & Stahl, estimée)', 'RHS'],
+             ...palette.map(p => [p.lat, p.fr, p.fam, p.port || '', p.statut, ...p.eive, p.origine || '', p.vl, p.clim || '', p.ville || '', p.recent || '', p.pollen || '', p.melli || '', p.sante || '', p.fito || '', ...(i => i < 0 ? ['', '', ''] : [floraison(floBits(i) || '000000000000'), nomCouleurs(i), socialite(i) ? `${SOCIAL[socialite(i)][0]} : ${SOCIAL[socialite(i)][1]}` : ''])(D.specie.findIndex(s => s[0] === p.lat)), urlRHS(p.lat)])];
   const csv = '﻿' + t.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); exporte = true; majPassi(); a.download = 'palette-vegetale.csv'; a.click();
 });
