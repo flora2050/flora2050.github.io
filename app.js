@@ -72,7 +72,19 @@ function guideHTML(g) {
   const sites = pris(g[2], GUIDE_SITES), pdf = g[6] ? `https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/fiches-essences-du-guide-des-essences-de-paris/files/${g[6]}` : '';
   return `<div><b>Guide des essences de Paris</b> : ${sites.length ? `à planter en ${sites.join(', ')}` : '<b>déconseillé</b> par la Ville'} ;
     ${[GUIDE_TAILLE[g[0]] && `développement ${GUIDE_TAILLE[g[0]]}`, g[1] && `port ${g[1].toLowerCase()}`, GUIDE_IND[g[5]]].filter(Boolean).join(', ')} ;
-    exposition ${pris(g[3], GUIDE_EXPO).join(', ') || '–'} ; sols ${pris(g[4], GUIDE_EAU).join(', ') || '–'}${g[7].length ? ` ; aussi ${g[7].join(', ')}` : ''}${pdf ? ` · <a href="${pdf}" target="_blank" rel="noopener">fiche PDF</a>` : ''}</div>`;
+    exposition ${pris(g[3], GUIDE_EXPO).join(', ') || '–'} ; sols ${pris(g[4], GUIDE_EAU).join(', ') || '–'}${g[7].length ? ` ; aussi ${g[7].join(', ')}` : ''}${pdf ? ` · <a href="${pdf}" target="_blank" rel="noopener">fiche PDF</a>` : ''}</div>${guidePdfHTML(g[8])}`;
+}
+// champs lus dans la fiche PDF (script/guide_paris_ocr.py, lecture automatique : à vérifier sur la fiche)
+function guidePdfHTML(x) {
+  if (!x || !Object.keys(x).length) return '';
+  const SV = ['climat local', 'eau', 'biodiversité'];
+  const l = [
+    x.fl && `floraison ${floraison(x.fl)}${x.ft ? ` (${x.ft.toLowerCase()})` : ''}`, x.fr && `fructification ${floraison(x.fr)}`,
+    x.sv && x.sv.some(v => v != null) && `services Sésame ${x.sv.map((v, k) => v != null ? `${SV[k]} ${v}/10` : '').filter(Boolean).join(', ')}`,
+    x.sec && `sécheresse : ${x.sec.toLowerCase()}`, x.ch && `chaleur : ${x.ch.toLowerCase()}`, x.ru && `rusticité : ${x.ru.toLowerCase()}`,
+    x.ta && `taille : ${x.ta.toLowerCase()}`, x.ec === 'Oui' && 'sensible aux échaudures', x.dr === 'Oui' && 'drageonne', x.ep === 'Oui' && 'épineux',
+    x.ge && !/^(aucune?|ras|non)\b/i.test(x.ge) && `gêne : ${x.ge.toLowerCase()}`].filter(Boolean);
+  return l.length ? `<div class="guide-pdf"><small>${l.join(' ; ')}</small></div>` : '';
 }
 // Plaine Commune, Plan Arbre 2030 : liste des essences présumées adaptées au changement climatique (u.p, script/plaine_commune.py)
 function plaineHTML(p) {
@@ -772,7 +784,7 @@ function groupeDe(i, g) {                                            // → [ord
   const s = D.specie[i];
   if (g === 'strate') { const st = strateDe(i); return [STRATES.indexOf(st), st[1]]; }
   if (g === 'famille') return [s[2] || '~', s[2] || 'famille inconnue'];
-  if (g === 'floraison') { const b = D.usi[i]?.m?.[3]; if (!b) return [13, 'floraison non renseignée']; const on = [...b].map(Number);
+  if (g === 'floraison') { const b = floBits(i); if (!b) return [13, 'floraison non renseignée']; const on = [...b].map(Number);
     const d = on.findIndex((x, k) => x && !on[(k + 11) % 12]); return d < 0 ? [12, 'toute l\'année'] : [d, `à partir ${/^[ao]/.test(MOIS[d]) ? 'd’' : 'de '}${MOIS[d]}`]; }
   const c = COND.find(x => x.k === g), v = s[c.i];
   if (v < 0) return [9, 'non renseigné'];
@@ -781,6 +793,7 @@ function groupeDe(i, g) {                                            // → [ord
 }
 const vlCourt = v => { const l = (v || '').split(' / ').filter(Boolean);
   return !l.length ? '–' : l.length <= 2 ? l.join(', ') : `<span title="${l.join(', ')}">${l.slice(0, 2).join(', ')} <b>+${l.length - 2}</b></span>`; };
+const floBits = i => D.usi[i]?.g?.[8]?.fl || D.usi[i]?.m?.[3] || '';   // mois de floraison : Guide de Paris, puis liste MAA
 const barreFlo = b => b ? `<span class="flo" title="${floraison(b)}">${[...b].map((x, k) => `<i class="${x === '1' ? 'on' : ''}" title="${MOIS[k]}"></i>`).join('')}</span>` : '<span class="meta">–</span>';
 function vuePalette(liste, partagee = false) {
   vpListe = liste; vpPartagee = partagee;
@@ -788,7 +801,59 @@ function vuePalette(liste, partagee = false) {
   $('#vp-titre').textContent = partagee ? 'Palette partagée' : 'Ma palette';
   rendVuePalette(); $('#vue-palette').hidden = false; document.body.classList.add('vp-ouverte');
 }
+// synthèse de la palette : calendrier, strates, diversité 10-20-30, origine, usages, services, cohérence des conditions
+const SECHE = i => { const s = D.specie[i], u = D.usi[i] || {}, sec = u.g?.[8]?.sec || '';
+  return u.p?.[1] === 2 || /^(très )?résistant/i.test(sec) || (s[4] >= 0 && s[4] <= 35); };
+function syntheseHTML(liste) {
+  const N = liste.length; if (!N) return '';
+  const pc = n => `${n}<span class="sur"> / ${N}</span>`;
+  // calendrier : plantes en fleur et en fruit par mois
+  const fl = Array(12).fill(0), fr = Array(12).fill(0); let nFl = 0, nFr = 0;
+  for (const i of liste) { const b = floBits(i), f = D.usi[i]?.g?.[8]?.fr;
+    if (b) { nFl++; [...b].forEach((x, k) => fl[k] += +x); } if (f) { nFr++; [...f].forEach((x, k) => fr[k] += +x); } }
+  const max = Math.max(1, ...fl, ...fr);
+  const trous = nFl >= 3 ? MOIS.filter((m, k) => k >= 2 && k <= 9 && !fl[k]) : [];   // mars–octobre sans floraison
+  const cal = `<div class="vp-cal">${MOIS.map((m, k) => `<div title="${m} : ${fl[k]} en fleur, ${fr[k]} en fruit"><span class="b fl" style="height:${fl[k] / max * 3}rem"></span><span class="b fr" style="height:${fr[k] / max * 3}rem"></span><i>${m[0].toUpperCase()}</i></div>`).join('')}</div>
+    <small><span class="pt fl"></span> en fleur (${nFl} plante${nFl > 1 ? 's' : ''} renseignée${nFl > 1 ? 's' : ''}) · <span class="pt fr"></span> en fruit (${nFr})${trous.length ? ` · <b>aucune floraison en ${trous.join(', ')}</b>` : ''}</small>`;
+  // strates
+  const st = STRATES.map(x => [x[1], liste.filter(i => strateDe(i) === x).length]).filter(x => x[1]);
+  // diversité 10-20-30 (Santamour) : au plus 10 % d'une espèce, 20 % d'un genre, 30 % d'une famille — sur le nombre d'espèces
+  const compte = f => { const c = new Map(); for (const i of liste) { const k = f(i); if (k) c.set(k, (c.get(k) || 0) + 1); } return [...c].sort((a, b) => b[1] - a[1]); };
+  const fam = compte(i => D.specie[i][2]), gen = compte(i => D.specie[i][0].split(' ')[0]);
+  const alerteDiv = [fam[0] && fam[0][1] / N > .3 && `${fam[0][0]} : ${Math.round(fam[0][1] / N * 100)} % des espèces (plus de 30 %)`,
+                     gen[0] && gen[0][1] / N > .2 && `<i>${gen[0][0]}</i> : ${Math.round(gen[0][1] / N * 100)} % (plus de 20 %)`].filter(Boolean);
+  // origine et disponibilité
+  const ind = liste.filter(i => D.specie[i] && (regItSite != null || D.specie[i][3]) && indigeneIci(i)).length;
+  const vl = liste.filter(i => (palette.find(p => p.lat === D.specie[i][0])?.vl || '').length || (regionSite && vivaiLocaux(i).length)).length;
+  // usages et contraintes
+  const mel = liste.filter(i => { const m = D.usi[i]?.m; return m && Math.max(m[0], m[1]) >= 2; }).length;
+  const sec = liste.filter(SECHE).length;
+  const tox = liste.filter(i => /[134]/.test(D.usi[i]?.t || '')).length, all = liste.filter(i => D.usi[i]?.a === 2).length;
+  // services Sésame (Guide de Paris)
+  const sv = [0, 1, 2].map(k => { const v = liste.map(i => D.usi[i]?.g?.[8]?.sv?.[k]).filter(x => x != null); return v.length ? [v.reduce((a, b) => a + b, 0) / v.length, v.length] : null; });
+  // cohérence des conditions EIVE : écart entre la plus « basse » et la plus « haute » des plantes
+  const coh = COND.map(c => { const v = liste.map(i => D.specie[i][c.i]).filter(x => x >= 0).map(x => x / 10); if (v.length < 2) return null;
+    const a = Math.min(...v), b = Math.max(...v); return { c, a, b, large: b - a >= 4 }; }).filter(Boolean);
+  const tuile = (t, v, note = '') => `<div class="tuile"><span>${t}</span><b>${v}</b>${note ? `<small>${note}</small>` : ''}</div>`;
+  return `<h3>Synthèse</h3>
+    <div class="vp-syn">
+      <div class="vp-syn-cal"><span class="lib">Floraison et fructification</span>${cal}</div>
+      <div class="tuiles">
+        ${tuile('Strates', st.map(([n, k]) => `${k} ${n.replace('Strate ', '')}`).join(' · '))}
+        ${tuile('Diversité', `${fam.length} familles, ${gen.length} genres`, alerteDiv.length ? '⚠ règle 10-20-30 : ' + alerteDiv.join(' ; ') : 'règle 10-20-30 respectée')}
+        ${tuile(regItSite != null ? 'Indigènes de la région' : 'Indigènes', pc(ind))}
+        ${tuile(regItSite != null ? 'En pépinière régionale' : 'En Végétal local', pc(vl))}
+        ${tuile('Mellifères', pc(mel), 'nectar ou pollen ≥ 2/3')}
+        ${tuile('Résistent à la sécheresse', pc(sec), 'EIVE, Guide de Paris, Plaine Commune')}
+        ${tuile('Santé', `${tox} toxique${tox > 1 ? 's' : ''} ou irritante${tox > 1 ? 's' : ''} · ${all} pollen allergisant`)}
+        ${sv.some(Boolean) ? tuile('Services Sésame (moyenne)', ['climat', 'eau', 'biodiversité'].map((n, k) => sv[k] ? `${n} ${sv[k][0].toFixed(1)}` : '').filter(Boolean).join(' · '), `sur ${Math.max(...sv.map(x => x ? x[1] : 0))} essence(s) du Guide de Paris, notes sur 10`) : ''}
+      </div>
+      ${coh.length ? `<div class="vp-coh">${coh.map(({ c, a, b, large }) => `<span class="${large ? 'large' : ''}"><b>${c.nom}</b> : de ${mot(c, a)} à ${mot(c, b)}${large ? ' ⚠' : ''}</span>`).join('')}
+        ${coh.some(x => x.large) ? '<small>⚠ écart fort : ces plantes ne vont pas dans la même zone du site, à répartir selon l’humidité, le sol ou la lumière.</small>' : ''}</div>` : ''}
+    </div>`;
+}
 function rendVuePalette() {
+  $('#vp-synthese').innerHTML = syntheseHTML(vpListe);
   const g = $('#vp-groupe').value, groupes = new Map();
   for (const i of vpListe) { const [o, l] = groupeDe(i, g); if (!groupes.has(l)) groupes.set(l, [o, []]); groupes.get(l)[1].push(i); }
   const tri = [...groupes].sort((a, b) => a[1][0] < b[1][0] ? -1 : a[1][0] > b[1][0] ? 1 : 0);
@@ -796,7 +861,7 @@ function rendVuePalette() {
   const ligne = i => {
     const s = D.specie[i], u = D.usi[i] || {}, p = palette.find(x => x.lat === s[0]);
     return `<tr><td><b>${nomCommun(i, s)}</b><br><i>${s[0]}</i> <small class="meta">${s[2] || ''}</small></td>
-      <td>${[NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(', ') || '–'}</td><td>${barreFlo(u.m?.[3])}</td>
+      <td>${[NOM_PORT[s[10]], hauteur(s[11])].filter(Boolean).join(', ') || '–'}</td><td>${barreFlo(floBits(i))}</td>
       ${COND.map(c => cell(s, c)).join('')}
       <td>${u.m ? `nectar ${points(u.m[0])}<br>pollen ${points(u.m[1])}` : '–'}</td>
       <td>${[u.a === 2 ? 'pollen allergisant' : '', ...[...(u.t || '')].filter(c => c !== '2').map(c => TOX[c])].filter(Boolean).join(' ; ') || '–'}</td>
@@ -804,7 +869,7 @@ function rendVuePalette() {
       <td class="liens">${lienFiche(s)}<br><a href="${urlRHS(s[0])}" target="_blank" rel="noopener">RHS</a></td></tr>`;
   };
   $('#vp-note').textContent = `${vpListe.length} plante${vpListe.length > 1 ? 's' : ''}. Sol et lumière : indicateurs écologiques EIVE (milieux où l'espèce pousse spontanément). `
-    + `Floraison : liste des plantes attractives pour les abeilles (Ministère de l'Agriculture, 2017), connue pour ${vpListe.filter(i => D.usi[i]?.m).length} plante(s) sur ${vpListe.length}.`;
+    + `Floraison : Guide des essences de Paris, sinon liste des plantes attractives pour les abeilles (Ministère de l'Agriculture, 2017) ; connue pour ${vpListe.filter(floBits).length} plante(s) sur ${vpListe.length}.`;
   $('#vp-corps').innerHTML = tri.map(([l, [, is]]) => `<h3>${l} <small>· ${is.length}</small></h3>
     <table class="vp"><colgroup><col class="c-pl"><col class="c-port"><col class="c-flo"><col span="4" class="c-eive"><col class="c-ab"><col class="c-sante"><col class="c-vl"><col class="c-liens"></colgroup>
     <thead><tr><th>Plante</th><th>Port</th><th>Floraison<br><span class="flo mois">${'JFMAMJJASOND'.split('').map(m => `<i>${m}</i>`).join('')}</span></th>${COND.map(c => `<th>${c.nom}</th>`).join('')}<th>Abeilles</th><th>Santé</th><th>${regItSite != null ? 'Pépinières' : 'Végétal local'}</th><th>Fiches</th></tr></thead>
