@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flora2050 — palette végétale pour le climat qui vient</title>
+<meta name="titre-it" content="Flora2050 — palette vegetale per il clima che viene">
+<script src="lingua.js"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,83 +17,84 @@
 </head>
 <body>
 <header>
-  <div class="testata"><h1><a href="./" style="color:inherit;text-decoration:none">Flora2050</a> <a class="beta" href="a-propos.html#beta" title="Site en version bêta : données et choix en cours de vérification">bêta</a></h1>
-  <nav class="pages" aria-label="Pages"><a href="./" aria-current="page">Palette d'un site</a><a href="villes.html">Les arbres des villes</a><a href="coupe.html">Coupe de rue</a><a href="a-propos.html">À propos et méthode</a></nav></div>
-  <p>Trouvez les plantes adaptées à un site, aujourd'hui et en 2050, en 4 étapes. Les plantes viennent des observations autour du site, avec les pépinières <em>Végétal local</em> qui les produisent (en Italie, les pépinières forestières régionales). <b>Pour la France métropolitaine et l'Italie seulement.</b></p>
+  <div class="testata"><h1><a href="./" style="color:inherit;text-decoration:none">Flora2050</a> <a class="beta" href="a-propos.html#beta" title="Site en version bêta : données et choix en cours de vérification" data-it-title="Sito in versione beta: dati e scelte in corso di verifica" data-it="beta">bêta</a></h1>
+  <nav class="pages" aria-label="Pages"><a href="./" aria-current="page" data-it="Palette di un sito">Palette d'un site</a><a href="villes.html" data-it="Gli alberi delle città">Les arbres des villes</a><a href="coupe.html" data-it="Sezione stradale">Coupe de rue</a><a href="a-propos.html" data-it="Chi siamo e metodo">À propos et méthode</a></nav></div>
+  <p class="l-fr">Trouvez les plantes adaptées à un site, aujourd'hui et en 2050, en 4 étapes. Les plantes viennent des observations autour du site, avec les pépinières <em>Végétal local</em> qui les produisent (en Italie, les pépinières forestières régionales). <b>Pour la France métropolitaine et l'Italie seulement.</b></p>
+  <p class="l-it">Trovate le piante adatte a un sito, oggi e nel 2050, in 4 passaggi. Le piante vengono dalle osservazioni intorno al sito, con i vivai che le producono: in Italia i vivai forestali regionali, in Francia i produttori <em>Végétal local</em> (marchio francese di origine locale). <b>Solo per la Francia metropolitana e l'Italia.</b></p>
 </header>
 
 <main>
   <section id="carte-col">
-    <h2 class="passo" id="passo-1"><span class="num">1</span> Choisissez le lieu</h2>
-    <p class="note consigne">Écrivez une adresse ou une ville, cliquez sur la carte, ou utilisez ◎ pour vous localiser.</p>
+    <h2 class="passo" id="passo-1"><span class="num">1</span> <span data-it="Scegliete il luogo">Choisissez le lieu</span></h2>
+    <p class="note consigne" data-it="Scrivete un indirizzo o una città, cliccate sulla carta, o usate ◎ per localizzarvi.">Écrivez une adresse ou une ville, cliquez sur la carte, ou utilisez ◎ pour vous localiser.</p>
     <div class="recherche adresse">
-      <input type="search" id="cherche-lieu" placeholder="Adresse, ville ou lieu-dit (France, Italie)…" autocomplete="off">
+      <input type="search" id="cherche-lieu" placeholder="Adresse, ville ou lieu-dit (France, Italie)…" data-it-placeholder="Indirizzo, città o località (Italia, Francia)…" autocomplete="off">
       <ul id="lieux" class="suggestions" hidden></ul>
     </div>
     <div id="carte"></div>
     <div class="reglages">
-      <label>Rayon
+      <label><span data-it="Raggio">Rayon</span>
         <select id="rayon">
-          <option value="0">la maille (~11 km)</option>
-          <option value="1" selected>maille + voisines (~33 km)</option>
-          <option value="2">large (~55 km)</option>
+          <option value="0" data-it="la cella (~11 km)">la maille (~11 km)</option>
+          <option value="1" selected data-it="cella + vicine (~33 km)">maille + voisines (~33 km)</option>
+          <option value="2" data-it="ampio (~55 km)">large (~55 km)</option>
         </select>
       </label>
     </div>
 
     <div id="etape-2" class="etape">
-    <h2 class="passo" id="passo-2"><span class="num">2</span> Réglez les conditions</h2>
-    <p class="note consigne">Adaptez le climat, le sol et la lumière au site ; les filtres affinent la liste.</p>
-    <h3>Climat</h3>
+    <h2 class="passo" id="passo-2"><span class="num">2</span> <span data-it="Regolate le condizioni">Réglez les conditions</span></h2>
+    <p class="note consigne" data-it="Adattate clima, suolo e luce al sito; i filtri affinano la lista.">Adaptez le climat, le sol et la lumière au site ; les filtres affinent la liste.</p>
+    <h3 data-it="Clima">Climat</h3>
     <div class="puces" id="periodes">
-      <button class="puce on" data-periode="att">Aujourd'hui</button>
-      <button class="puce" data-periode="ssp370">2050 · réchauffement modéré</button>
-      <button class="puce" data-periode="ssp585">2050 · réchauffement fort</button>
+      <button class="puce on" data-periode="att" data-it="Oggi">Aujourd'hui</button>
+      <button class="puce" data-periode="ssp370" data-it="2050 · riscaldamento moderato">2050 · réchauffement modéré</button>
+      <button class="puce" data-periode="ssp585" data-it="2050 · riscaldamento forte">2050 · réchauffement fort</button>
     </div>
     <div id="climat" class="climat"></div>
 
-    <h3>Conditions du site</h3>
+    <h3 data-it="Condizioni del sito">Conditions du site</h3>
     <div id="conditions"></div>
 
-    <h3>Port</h3>
+    <h3 data-it="Portamento">Port</h3>
     <div id="ports" class="puces"></div>
 
-    <h3>Usages</h3>
+    <h3 data-it="Usi">Usages</h3>
     <div id="usages" class="puces"></div>
     <p id="note-usages" class="note" hidden></p>
 
-    <h3>Filtres</h3>
-    <label class="case"><input type="checkbox" id="indigenes" checked> Espèces indigènes seulement</label>
-    <label class="case"><input type="checkbox" id="vl"> Disponibles en Végétal local</label>
-    <label class="case"><input type="checkbox" id="rares" checked> Masquer les espèces très rares ici (&lt; 3 obs.)</label>
+    <h3 data-it="Filtri">Filtres</h3>
+    <label class="case"><input type="checkbox" id="indigenes" checked> <span data-it="Solo specie indigene">Espèces indigènes seulement</span></label>
+    <label class="case"><input type="checkbox" id="vl"> <span data-it="Disponibili in vivaio (Végétal local / vivai regionali)">Disponibles en Végétal local</span></label>
+    <label class="case"><input type="checkbox" id="rares" checked> <span data-it="Nascondi le specie molto rare qui (< 3 oss.)">Masquer les espèces très rares ici (&lt; 3 obs.)</span></label>
     </div>
   </section>
 
   <section id="liste-col">
     <div id="fiche" hidden></div>
     <div id="etape-3" class="etape">
-    <h2 class="passo" id="passo-3"><span class="num">3</span> Choisissez vos plantes</h2>
-    <p class="note consigne">Ajoutez les plantes à votre palette avec « + palette », retirez de la liste celles qui ne vous intéressent pas avec « × », ou cherchez une plante par son nom.</p>
+    <h2 class="passo" id="passo-3"><span class="num">3</span> <span data-it="Scegliete le piante">Choisissez vos plantes</span></h2>
+    <p class="note consigne" data-it="Aggiungete le piante alla palette con «+ palette», togliete dalla lista quelle che non vi interessano con «×», o cercate una pianta per nome.">Ajoutez les plantes à votre palette avec « + palette », retirez de la liste celles qui ne vous intéressent pas avec « × », ou cherchez une plante par son nom.</p>
     <div class="recherche plante">
-      <input type="search" id="cherche-plante" placeholder="Chercher une plante (nom français, italien ou latin)…" autocomplete="off">
+      <input type="search" id="cherche-plante" placeholder="Chercher une plante (nom français, italien ou latin)…" data-it-placeholder="Cerca una pianta (nome italiano, francese o latino)…" autocomplete="off">
       <ul id="plantes" class="suggestions" hidden></ul>
     </div>
-    <div id="resume">Commencez par l'étape 1 : choisissez un lieu.</div>
+    <div id="resume" data-it="Cominciate dal passaggio 1: scegliete un luogo.">Commencez par l'étape 1 : choisissez un lieu.</div>
     <p id="note-masquees" class="note" hidden></p>
-    <div id="onglets" class="puces onglets"><button class="puce on" data-vue="liste">Liste des espèces</button><button class="puce" data-vue="cartes">Cartes de plantation</button></div>
-    <div id="strates" class="puces strates" aria-label="Aller à une strate"></div>
+    <div id="onglets" class="puces onglets"><button class="puce on" data-vue="liste" data-it="Lista delle specie">Liste des espèces</button><button class="puce" data-vue="cartes" data-it="Schede di impianto">Cartes de plantation</button></div>
+    <div id="strates" class="puces strates" aria-label="Aller à une strate" data-it-aria-label="Vai a uno strato"></div>
     <ol id="liste"></ol>
     <div id="cartes" hidden></div>
     </div>
   </section>
 
   <aside id="palette-col">
-    <h2 class="passo" id="passo-4"><span class="num">4</span> Voyez et exportez votre palette</h2>
-    <h3>Ma palette <span id="nb-palette"></span></h3>
-    <p id="palette-vide" class="note">Vide pour l'instant : ajoutez des plantes à l'étape 3.</p>
+    <h2 class="passo" id="passo-4"><span class="num">4</span> <span data-it="Vedete ed esportate la palette">Voyez et exportez votre palette</span></h2>
+    <h3><span data-it="La mia palette">Ma palette</span> <span id="nb-palette"></span></h3>
+    <p id="palette-vide" class="note" data-it="Vuota per ora: aggiungete piante al passaggio 3.">Vide pour l'instant : ajoutez des plantes à l'étape 3.</p>
     <ol id="palette"></ol>
-    <button id="voir-palette" disabled>Voir la palette</button> <button id="export" disabled>Exporter en CSV</button>
-    <p class="note">La palette est gardée dans ce navigateur.</p>
+    <button id="voir-palette" disabled data-it="Vedi la palette">Voir la palette</button> <button id="export" disabled data-it="Esporta in CSV">Exporter en CSV</button>
+    <p class="note" data-it="La palette è conservata in questo browser.">La palette est gardée dans ce navigateur.</p>
   </aside>
 </main>
 
@@ -99,13 +102,13 @@
   <div class="vp-boite">
     <div class="vp-barre">
       <h2 id="vp-titre">Ma palette</h2>
-      <label>Regrouper par <select id="vp-groupe">
-        <option value="strate">strate</option><option value="floraison">début de floraison</option>
-        <option value="M">humidité du sol</option><option value="R">sol (pH)</option><option value="N">fertilité du sol</option>
-        <option value="L">lumière</option><option value="couleur">couleur des fleurs</option><option value="famille">famille</option></select></label>
-      <details class="vp-cols"><summary>Colonnes</summary><div id="vp-cols-liste"></div></details>
-      <button id="vp-garder" hidden>Garder cette palette</button>
-      <button id="vp-lien">Copier le lien</button> <button id="vp-imprimer">Imprimer ou PDF</button> <button id="vp-fermer">× Fermer</button>
+      <label><span data-it="Raggruppa per">Regrouper par</span> <select id="vp-groupe">
+        <option value="strate" data-it="strato">strate</option><option value="floraison" data-it="inizio fioritura">début de floraison</option>
+        <option value="M" data-it="umidità del suolo">humidité du sol</option><option value="R" data-it="suolo (pH)">sol (pH)</option><option value="N" data-it="fertilità del suolo">fertilité du sol</option>
+        <option value="L" data-it="luce">lumière</option><option value="couleur" data-it="colore dei fiori">couleur des fleurs</option><option value="famille" data-it="famiglia">famille</option></select></label>
+      <details class="vp-cols"><summary data-it="Colonne">Colonnes</summary><div id="vp-cols-liste"></div></details>
+      <button id="vp-garder" hidden data-it="Tieni questa palette">Garder cette palette</button>
+      <button id="vp-lien" data-it="Copia il link">Copier le lien</button> <button id="vp-imprimer" data-it="Stampa o PDF">Imprimer ou PDF</button> <button id="vp-fermer" data-it="× Chiudi">× Fermer</button>
     </div>
     <p class="note" id="vp-note"></p>
     <section id="vp-synthese"></section>
@@ -114,19 +117,25 @@
 </div>
 
 <footer>
-  <p>Données : observations <a href="https://www.gbif.org">GBIF</a> depuis 1990 (GBIF.org, DOI en fin de page) ;
+  <p class="l-it">Dati: osservazioni <a href="https://www.gbif.org">GBIF</a> dal 1990; nomi e status <a href="https://taxref.mnhn.fr">TAXREF</a> (MNHN) per la Francia e <a href="https://dryades.units.it/floritaly/">checklist della flora d'Italia</a> (Bartolucci et al. 2024, Galasso et al. 2024) per l'Italia, con i nomi italiani dai nomi vernacolari GBIF;
+  portamento e altezza <a href="https://uol.de/en/landeco/research/leda">LEDA Traitbase</a>, altrimenti <a href="https://powo.science.kew.org">WCVP</a> (Kew); foto <a href="https://commons.wikimedia.org">Wikimedia Commons</a>; valori ecologici <a href="https://doi.org/10.3897/VCS.98324">EIVE 1.0</a> (Dengler et al. 2023);
+  vivai forestali della <a href="https://agricoltura.regione.campania.it/foreste/vivai_specie.html">Regione Campania</a> e dell'<a href="https://ambiente.regione.emilia-romagna.it/it/parchi-natura2000/foreste/distribuzione-piantine-vivai-regionali">Emilia-Romagna</a> e produttori francesi <a href="https://catalogue.vegetal-local.fr">Végétal local</a> (OFB);
+  clima 1981–2010 e 2041–2070 <a href="https://chelsa-climate.org">CHELSA v2.1</a> (media di 5 modelli CMIP6, scenari SSP3-7.0 e SSP5-8.5); alberi delle città: inventari open data di otto città francesi; regioni <a href="https://www.istat.it">ISTAT</a>;
+  indirizzi <a href="https://photon.komoot.io">Photon</a> (OpenStreetMap) e <a href="https://adresse.data.gouv.fr">Base Adresse Nationale</a>; potenziale allergenico <a href="https://www.pollens.fr">RNSA</a>. Prototipo — Francia metropolitana e Italia.</p>
+  <p class="l-fr">Données : observations <a href="https://www.gbif.org">GBIF</a> depuis 1990 (GBIF.org, DOI en fin de page) ;
   noms et statuts <a href="https://taxref.mnhn.fr">TAXREF</a> (MNHN) ;
   port et hauteur <a href="https://uol.de/en/landeco/research/leda">LEDA Traitbase</a> (Kleyer et al. 2008), sinon forme de vie de la <a href="https://powo.science.kew.org">WCVP</a> (Kew, CC BY) ; photos <a href="https://commons.wikimedia.org">Wikimedia Commons</a> (auteurs et licences sous chaque photo) ;
   valeurs écologiques <a href="https://doi.org/10.3897/VCS.98324">EIVE 1.0</a> (Dengler et al. 2023, CC BY 4.0) ;
-  producteurs <a href="https://catalogue.vegetal-local.fr">Végétal local</a> (OFB) et <a href="https://agricoltura.regione.campania.it/foreste/vivai_specie.html">pépinières forestières de la Région Campanie</a> ;
+  producteurs <a href="https://catalogue.vegetal-local.fr">Végétal local</a> (OFB) et pépinières forestières des régions <a href="https://agricoltura.regione.campania.it/foreste/vivai_specie.html">Campanie</a> et <a href="https://ambiente.regione.emilia-romagna.it/it/parchi-natura2000/foreste/distribuzione-piantine-vivai-regionali">Émilie-Romagne</a> ;
   climat 1981–2010 et 2041–2070 <a href="https://chelsa-climate.org">CHELSA v2.1</a> (Karger et al., CC0 ; moyenne de 5 modèles CMIP6, scénarios SSP3-7.0 et SSP5-8.5 ; bilan estival de Gaussen = pluie du trimestre le plus chaud − 6 × sa température) ;
   arbres des villes : inventaires open data de Paris, Bordeaux Métropole, Rennes Métropole, Toulouse Métropole, Nantes Métropole, Strasbourg, Métropole de Lyon et Eurométropole de Metz ;
   Italie : statut par région et endémiques d'après la <a href="https://dryades.units.it/floritaly/">checklist de la flore d'Italie</a> (Bartolucci et al. 2024, Galasso et al. 2024), noms italiens d'après les noms vernaculaires GBIF (Info Flora, Catalogue of Life…), régions <a href="https://www.istat.it">ISTAT</a> (CC BY) ;
   adresses <a href="https://adresse.data.gouv.fr">Base Adresse Nationale</a> (France) et <a href="https://photon.komoot.io">Photon</a> (OpenStreetMap, Italie) ;
   potentiel allergisant : guide <em>Végétation en ville</em> du <a href="https://www.pollens.fr">RNSA</a>.
-  Prototype — France métropolitaine et Italie (pas de données ailleurs). <span id="maj"></span></p>
-  <p class="soutien">Flora2050 est gratuit, sans publicité et sans compte. S'il vous sert dans vos projets, vous pouvez soutenir sa mise à jour et son développement. <a class="bouton-soutien" href="https://ko-fi.com/flora2050" target="_blank" rel="noopener">♥ Soutenir Flora2050</a></p>
-  <p class="auteur">Roberto dell'Orco · <span class="courriel" data-u="rdorco" data-d="sporastudio.com"></span> · <a href="villes.html">Les arbres des villes</a> · <a href="coupe.html">Coupe de rue</a> · <a href="a-propos.html">À propos et méthode</a></p>
+  Prototype — France métropolitaine et Italie (pas de données ailleurs).</p>
+  <p class="note"><span id="maj"></span></p>
+  <p class="soutien"><span data-it="Flora2050 è gratuito, senza pubblicità e senza account. Se vi è utile nei vostri progetti, potete sostenerne l'aggiornamento e lo sviluppo.">Flora2050 est gratuit, sans publicité et sans compte. S'il vous sert dans vos projets, vous pouvez soutenir sa mise à jour et son développement.</span> <a class="bouton-soutien" href="https://ko-fi.com/flora2050" target="_blank" rel="noopener" data-it="♥ Sostieni Flora2050">♥ Soutenir Flora2050</a></p>
+  <p class="auteur">Roberto dell'Orco · <span class="courriel" data-u="rdorco" data-d="sporastudio.com"></span> · <a href="villes.html" data-it="Gli alberi delle città">Les arbres des villes</a> · <a href="coupe.html" data-it="Sezione stradale">Coupe de rue</a> · <a href="a-propos.html" data-it="Chi siamo e metodo">À propos et méthode</a></p>
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

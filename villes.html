@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Les arbres des villes — Flora2050</title>
+<meta name="titre-it" content="Gli alberi delle città — Flora2050">
+<script src="lingua.js"></script>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
 <style>
@@ -41,6 +43,7 @@
   table.inv td small { color: var(--doux); margin-left: .25rem; }
   .part { display: inline-block; width: 3rem; height: .45rem; background: var(--fond); border-radius: 99px; vertical-align: middle; margin-left: .35rem; overflow: hidden; }
   .part i { display: block; height: 100%; background: var(--vert); }
+  .plus[hidden] { display: none; }
   .plus { margin: 1rem auto; display: block; font: inherit; padding: .4rem 1rem; border: 1px solid var(--trait); border-radius: 6px; background: var(--carte); cursor: pointer; }
   .note { color: var(--doux); font-size: .88rem; }
   .pays { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-right: .8rem; }
@@ -59,25 +62,25 @@ a.fiche:hover { color: var(--vert); text-decoration-style: solid; }
 </head>
 <body>
 <header>
-  <div class="testata"><h1><a href="./" style="color:inherit;text-decoration:none">Flora2050</a> <a class="beta" href="a-propos.html#beta" title="Site en version bêta : données et choix en cours de vérification">bêta</a></h1>
-  <nav class="pages" aria-label="Pages"><a href="./">Palette d'un site</a><a href="villes.html" aria-current="page">Les arbres des villes</a><a href="coupe.html">Coupe de rue</a><a href="a-propos.html">À propos et méthode</a></nav></div>
-  <p>Ce que plantent dix-huit villes de France, d'Italie et d'Europe, ville par ville : leurs essences principales, ce qu'elles plantent aujourd'hui, leur stratégie, et les villes qui ont déjà le climat de votre ville en 2050.</p>
+  <div class="testata"><h1><a href="./" style="color:inherit;text-decoration:none">Flora2050</a> <a class="beta" href="a-propos.html#beta" title="Site en version bêta : données et choix en cours de vérification" data-it-title="Sito in versione beta: dati e scelte in corso di verifica" data-it="beta">bêta</a></h1>
+  <nav class="pages" aria-label="Pages"><a href="./" data-it="Palette di un sito">Palette d'un site</a><a href="villes.html" aria-current="page" data-it="Gli alberi delle città">Les arbres des villes</a><a href="coupe.html" data-it="Sezione stradale">Coupe de rue</a><a href="a-propos.html" data-it="Chi siamo e metodo">À propos et méthode</a></nav></div>
+  <p data-it="Cosa piantano diciotto città di Francia, Italia ed Europa, città per città: le specie principali, cosa piantano oggi, la loro strategia, e le città che hanno già il clima della vostra città nel 2050.">Ce que plantent dix-huit villes de France, d'Italie et d'Europe, ville par ville : leurs essences principales, ce qu'elles plantent aujourd'hui, leur stratégie, et les villes qui ont déjà le climat de votre ville en 2050.</p>
 </header>
 <div class="page">
-  <div class="choix" id="choix" aria-label="Villes à comparer"></div>
-  <p class="note">Cliquez sur une ville pour l'ajouter à la comparaison ou l'en retirer.</p>
+  <div class="choix" id="choix" aria-label="Villes à comparer" data-it-aria-label="Città da confrontare"></div>
+  <p class="note" data-it="Cliccate su una città per aggiungerla al confronto o toglierla.">Cliquez sur une ville pour l'ajouter à la comparaison ou l'en retirer.</p>
   <div class="climat" id="climat"></div>
 
   <div class="villes" id="villes"></div>
 
-  <h2>Comparer les essences</h2>
+  <h2 data-it="Confrontare le specie">Comparer les essences</h2>
   <div class="outils">
-    <label>Mesure <select id="mesure">
-      <option value="0">tous les arbres</option>
-      <option value="1">arbres d'alignement</option>
-      <option value="2">plantés récemment</option>
+    <label><span data-it="Misura">Mesure</span> <select id="mesure">
+      <option value="0" data-it="tutti gli alberi">tous les arbres</option>
+      <option value="1" data-it="alberi in filare">arbres d'alignement</option>
+      <option value="2" data-it="piantati di recente">plantés récemment</option>
     </select></label>
-    <label>Chercher une espèce <input type="search" id="cherche" placeholder="Nom français ou latin…"></label>
+    <label><span data-it="Cerca una specie">Chercher une espèce</span> <input type="search" id="cherche" placeholder="Nom français ou latin…" data-it-placeholder="Nome italiano o latino…"></label>
   </div>
   <div class="tableau"><table class="inv"><thead id="tete"></thead><tbody id="corps"></tbody></table></div>
   <button class="plus" id="plus" hidden></button>
@@ -85,19 +88,88 @@ a.fiche:hover { color: var(--vert); text-decoration-style: solid; }
 </div>
 
 <footer>
-  <p class="soutien">Flora2050 est gratuit, sans publicité et sans compte. S'il vous sert dans vos projets, vous pouvez soutenir sa mise à jour et son développement. <a class="bouton-soutien" href="https://ko-fi.com/flora2050" target="_blank" rel="noopener">♥ Soutenir Flora2050</a></p>
+  <p class="soutien"><span data-it="Flora2050 è gratuito, senza pubblicità e senza account. Se vi è utile nei vostri progetti, potete sostenerne l'aggiornamento e lo sviluppo.">Flora2050 est gratuit, sans publicité et sans compte. S'il vous sert dans vos projets, vous pouvez soutenir sa mise à jour et son développement.</span> <a class="bouton-soutien" href="https://ko-fi.com/flora2050" target="_blank" rel="noopener" data-it="♥ Sostieni Flora2050">♥ Soutenir Flora2050</a></p>
 </footer>
 <script>
-const fmt = n => n.toLocaleString('fr-FR');
+const LOC = T('fr-FR', 'it-IT');
+const fmt = n => n.toLocaleString(LOC);
 const pc = (a, b) => b ? 100 * a / b : 0;
-const pcT = p => p >= 0.1 ? p.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %' : '< 0,1 %';
+const pcT = p => p >= 0.1 ? p.toLocaleString(LOC, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %' : '< 0,1 %';
 // climat (CHELSA, comme la palette) : été max, hiver min, pluie annuelle, pluie du trimestre sec, bilan estival de Gaussen
 const dClim = (a, f) => Math.hypot((a[0] - f[0]) / 1.5, (a[1] - f[1]) / 2, Math.log((a[2] + 1) / (f[2] + 1)) / 0.25, Math.log((a[3] + 1) / (f[3] + 1)) / 0.3, (a[4] - f[4]) / 25);   // = analogues() de app.js
-const SCEN = { ssp370: 'réchauffement modéré', ssp585: 'réchauffement fort' };
+const SCEN = { ssp370: T('réchauffement modéré', 'riscaldamento moderato'), ssp585: T('réchauffement fort', 'riscaldamento forte') };
 const ORDRE_PAYS = ['France', 'Italie'];
 let cible = null;                                                    // climat 2050 de référence : { nom, f }
-const MESURE = ['arbres', 'arbres d’alignement', 'arbres plantés récemment'];
-const ALLERGIE = ['faible', 'modéré', 'fort'];
+const MESURE = T(['arbres', 'arbres d’alignement', 'arbres plantés récemment'], ['alberi', 'alberi in filare', 'alberi piantati di recente']);
+// versione italiana : paesi, perimetro degli inventari, definizione di «recenti», strategie
+const PAYS_IT = { France: 'Francia', Italie: 'Italia', Autriche: 'Austria', Allemagne: 'Germania', 'Royaume-Uni': 'Regno Unito', Espagne: 'Spagna', Suisse: 'Svizzera', Danemark: 'Danimarca', 'Pays-Bas': 'Paesi Bassi', Europe: 'Europa' };
+const pays = p => T(p, PAYS_IT[p] || p);
+const META_IT = {
+  Paris: ['alberi della Città (strade, parchi, cimiteri)', 'alberi «giovani»'], Bordeaux: ['patrimonio di Bordeaux Métropole', 'piantati dal 2015'],
+  Rennes: ['patrimonio di Rennes Métropole'], Toulouse: ['patrimonio di Toulouse Métropole', 'stadio «giovane»'], Nantes: ['patrimonio di Nantes Métropole', 'meno di 20 anni'],
+  Strasbourg: ['patrimonio della Città'], Lyon: ['solo alberi in filare della Métropole', 'piantati dal 2015'], Metz: ['patrimonio dell’Eurométropole'],
+  Milano: ['alberi del Comune (strade e parchi)'], Bologna: ['alberi del Comune (strade e parchi)', 'piantati dal 2015'], Torino: ['alberate e alberi del Comune', '«giovani» e nuovi impianti'],
+  Vienne: ['catasto degli alberi della Città (strade e parchi)', 'piantati dal 2015'], Berlin: ['alberi di strade e parchi del Land', 'piantati dal 2015'],
+  Londres: ['alberi dei 33 boroughs (strade, parchi, alloggi)', '«giovani» (0–15 anni, età nota per il 40 % degli alberi)'], Barcelone: ['alberi di strade, parchi e zone', 'piantati dal 2015'],
+  Zurich: ['catasto degli alberi della Città (strade e parchi)', 'piantati dal 2015'], Copenhague: ['solo alberi in filare', 'piantati dal 2015'], Amsterdam: ['alberi gestiti dalla Città', 'piantati dal 2015'],
+};
+const NOMS_VILLE_IT = { Vienne: 'Vienna', Londres: 'Londra', Barcelone: 'Barcellona', Zurich: 'Zurigo', Copenhague: 'Copenaghen', Strasbourg: 'Strasburgo', Lyon: 'Lione', Nantes: 'Nantes', Paris: 'Parigi', Toulouse: 'Tolosa', Berlin: 'Berlino' };
+const nomV = n => T(n, NOMS_VILLE_IT[n] || n);
+const ambito = n => T(D.meta[n].ambito, META_IT[n]?.[0] || D.meta[n].ambito);
+const recDef = n => D.meta[n].rec && T(D.meta[n].rec, META_IT[n]?.[1] || D.meta[n].rec);
+const STRAT_IT = {
+  Paris: ['<b>Plan Arbre</b> (2021): 170 000 alberi piantati nel mandato 2020–2026, una carta dell’albero e una guida delle essenze che privilegia specie adatte e varie.'],
+  Lyon: ['<b>Plan Canopée</b> e Plan Nature: passare dal 27 al 30 % di copertura arborea entro il 2030 e piantare 300 000 alberi; metà raggiunta all’inizio del 2025 (alberi e arbusti).'],
+  Bordeaux: ['<b>Plantons 1 million d’arbres</b> (2020): un milione di alberi entro il 2030 nell’area metropolitana, cioè +20 % del patrimonio arboreo, con i comuni e partner privati.'],
+  Toulouse: ['<b>Plan 100 000 arbres</b> (2020): obiettivo superato (circa 110 000 impianti nel 2026, un terzo su terreni privati); nuovo obiettivo di 200 000 alberi fissato nel 2026.'],
+  Nantes: ['<b>Charte des arbres</b> (2024) e piano Pleine terre: 50 000 alberi e arbusti entro il 2026, regola 3-30-300; specie scelte per la siccità (querce dell’Europa del Sud) e specie locali.'],
+  Strasbourg: ['<b>Plan Canopée</b> (2020): 10 000 alberi in dieci anni (1 000 all’anno) e 30 % di copertura a lungo termine; circa 5 600 alberi piantati a maggio 2025.'],
+  Rennes: ['30 000 alberi in più nel mandato 2020–2026; laboratorio RENNAT (2025) su copertura arborea, salute degli alberi e clima urbano, verso un piano metropolitano della copertura.'],
+  Metz: ['Piano clima: 100 000 alberi e arbusti entro il 2030; scelta delle specie con lo strumento <b>Sésame</b> del Cerema (servizi resi da 85 alberi e arbusti).'],
+  Milano: ['<b>ForestaMi</b> (2019): 3 milioni di alberi nella città metropolitana entro il 2030, per portare la copertura arborea dal 16 al 21 %; più di 600 000 piantati.'],
+  Bologna: ['<b>Bologna Verde</b> e PUG: circa 1 300 alberi pubblici in più ogni anno, 100 000 m² de-impermeabilizzati; obiettivo di 45 m² di verde per abitante nel 2030.'],
+  Torino: ['<b>Piano strategico dell’infrastruttura verde</b> (2020, orizzonte 2030); rinnovo di più di 50 viali storici con 2 500 nuovi alberi entro il 2030.'],
+  Vienne: ['<b>Smart Klima City</b>: circa 4 500 alberi piantati all’anno e 25 000 nuovi posti per alberi stradali, spesso al posto di parcheggi.'],
+  Berlin: ['<b>Stadtbäume für Berlin</b> (dal 2012): campagna di impianto cofinanziata dalle donazioni; obiettivo a lungo termine di 500 000 alberi stradali (circa 430 000 oggi). Prove di specie con lo <b>Straßenbaumtest</b>.'],
+  Londres: ['<b>London Environment Strategy</b>: +10 % di copertura arborea entro il 2050; London Urban Forest Plan (2020). Copertura misurata al 19,6 % nel 2024, senza aumento significativo dal 2018.'],
+  Barcelone: ['<b>Pla director de l’arbrat 2017–2037</b>: copertura dal 25 al 30 %; platano ridotto al 15 % degli alberi, a favore di specie più varie e resistenti.'],
+  Zurich: ['<b>Fachplanung Stadtbäume</b>: 25 % di copertura nella zona edificata entro il 2050 (circa 15 % oggi); nuovo concetto di alberi stradali nel 2026.'],
+  Copenhague: ['<b>Træpolitik 2018–2025</b>: 100 000 nuovi alberi (ne mancavano 15 700 al 1° gennaio 2026) e 20 % di copertura (14 % nel 2024).'],
+  Amsterdam: ['<b>Groenvisie 2020–2050</b>: il verde e gli alberi come infrastruttura della città, con un programma d’azione ogni cinque anni.'],
+};
+// titoli dei documenti : nome originale, con la spiegazione in italiano quando il titolo è in francese
+const DOC_IT = {
+  'Guide des essences de Paris (200 fiches, avec le Cerema)': 'Guide des essences de Paris (guida delle specie, 200 schede, con il Cerema)',
+  'Les arbres (opendata.paris.fr)': 'Les arbres, inventario (opendata.paris.fr)',
+  'Charte des espaces publics, fiches « Renaturer » (outil de choix, 352 essences)': 'Charte des espaces publics, schede «Renaturer» (strumento di scelta, 352 specie)',
+  'Palette végétale, rencontre du LAB des espaces publics (2024)': 'Palette végétale, incontro del LAB des espaces publics (2024)',
+  'Arbres d’alignement (data.grandlyon.com)': 'Arbres d’alignement, alberi in filare (data.grandlyon.com)',
+  'Plantons 1 million d’arbres, dossier de presse 2025': 'Plantons 1 million d’arbres, cartella stampa 2025',
+  'Guide de plantation (avril 2025)': 'Guide de plantation, guida all’impianto (aprile 2025)',
+  'Outil Sésame Bordeaux Métropole (250 essences), notice': 'Strumento Sésame Bordeaux Métropole (250 specie), istruzioni',
+  'Arbres (opendata.bordeaux-metropole.fr)': 'Arbres, inventario (opendata.bordeaux-metropole.fr)',
+  'Palette végétale du PLUi-H (2024)': 'Palette végétale del PLUi-H, piano urbanistico (2024)',
+  'Arbres urbains (data.toulouse-metropole.fr)': 'Arbres urbains, inventario (data.toulouse-metropole.fr)',
+  'Charte métropolitaine des arbres (2024)': 'Charte métropolitaine des arbres, carta degli alberi (2024)',
+  'Patrimoine arboré (data.nantesmetropole.fr)': 'Patrimoine arboré, inventario (data.nantesmetropole.fr)',
+  'Cahier de prescriptions pour la protection des arbres (2024)': 'Cahier de prescriptions, prescrizioni per la protezione degli alberi (2024)',
+  'Patrimoine arboré (data.strasbourg.eu)': 'Patrimoine arboré, inventario (data.strasbourg.eu)',
+  'Laboratoire RENNAT (2025)': 'Laboratorio RENNAT (2025)',
+  'Arbres (data.rennesmetropole.fr)': 'Arbres, inventario (data.rennesmetropole.fr)',
+  'Étude Sésame, Cerema et Ville de Metz (85 essences)': 'Studio Sésame, Cerema e Città di Metz (85 specie)',
+  'Arbres urbains de l’Eurométropole (CSV)': 'Arbres urbains, inventario dell’Eurométropole (CSV)',
+  'Città metropolitana, liste d’espèces pour le boisement (2022)': 'Città metropolitana, elenco delle specie per i rimboschimenti (2022)',
+  'Regolamento del verde pubblico e privato, allegato 1 : espèces (2024)': 'Regolamento del verde pubblico e privato, allegato 1: specie (2024)',
+  'Piano del verde, présentation ISPRA (2025)': 'Piano del verde, presentazione ISPRA (2025)',
+  'Straßenbaumsortiment : essences d’alignement de la Ville': 'Straßenbaumsortiment: specie da filare della Città',
+  'Smart Klima City Strategie, adaptation': 'Smart Klima City Strategie, adattamento',
+  'Stadtbäume et Baumkataster': 'Stadtbäume e Baumkataster',
+  'GALK-Straßenbaumliste (conférence allemande des services des jardins)': 'GALK-Straßenbaumliste (conferenza tedesca dei servizi giardini)',
+  'Baumbestand (WFS du Geoportal Berlin)': 'Baumbestand (WFS del Geoportal Berlin)',
+  'Standards Stadträume : arbres et Strassenbaumliste': 'Standards Stadträume: alberi e Strassenbaumliste',
+  'Recensement des arbres au 1er janvier 2026': 'Censimento degli alberi al 1° gennaio 2026',
+  'Træer, arbres de la commune (opendata.dk)': 'Træer, alberi del comune (opendata.dk)',
+};
 // stratégies : plans municipaux ou métropolitains (sources officielles, vérifiées en décembre 2026)
 const STRAT = {
   Paris: ['<b>Plan Arbre</b> (2021) : 170 000 arbres plantés sur la mandature 2020–2026, une charte de l’arbre et un guide des essences qui privilégie des espèces adaptées et variées.', 'https://www.paris.fr/arbres'],
@@ -128,7 +200,7 @@ fetch('dati/villes.json').then(r => r.json()).then(d => {
   const q = new URLSearchParams(location.search), p = q.get('villes') || q.get('ville');
   if (q.get('c') in SCEN) scen = q.get('c');
   const cl = (q.get('clim') || '').split(',').map(Number);
-  if (cl.length === 5 && cl.every(Number.isFinite)) cible = { nom: q.get('lieu') && q.get('lieu') !== 'votre site' ? q.get('lieu') : 'le site choisi', f: cl };   // depuis la palette : climat 2050 du site
+  if (cl.length === 5 && cl.every(Number.isFinite)) cible = { nom: q.get('lieu') && !['votre site', 'il vostro sito'].includes(q.get('lieu')) ? q.get('lieu') : T('le site choisi', 'il sito scelto'), f: cl };   // depuis la palette : climat 2050 du site
   else cible = { ville: d.villes.includes(p) ? p : 'Paris' };
   choisies = p ? p.split(',').map(v => d.villes.indexOf(v)).filter(v => v >= 0) : [];
   if (!choisies.length) choisies = analogues().slice(0, 3).map(x => x.v);
@@ -149,16 +221,18 @@ function analogues() {                                               // villes d
   const f = climCible(); if (!f) return [];
   return D.villes.map((n, v) => ({ v, d: D.meta[n].clim ? dClim(D.meta[n].clim.att, f) : 99 })).filter(x => D.villes[x.v] !== cible.ville).sort((a, b) => a.d - b.d);
 }
-const fmtC = (x, u) => `${x.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} ${u}`;
+const fmtC = (x, u) => `${x.toLocaleString(LOC, { maximumFractionDigits: 0 })} ${u}`;
 function climatHTML() {
   const f = climCible(), ana = analogues().slice(0, 4);
-  const opts = D.villes.filter(n => D.meta[n].clim).map(n => `<option${n === cible.ville ? ' selected' : ''}>${n}</option>`).join('');
-  return `<b>Le climat de</b> <select id="cible">${cible.f ? `<option value="" selected>${cible.nom}</option>` : ''}${opts}</select>
-    <b>en 2050</b> (<select id="scen">${Object.entries(SCEN).map(([k, l]) => `<option value="${k}"${k === scen ? ' selected' : ''}>${l}</option>`).join('')}</select>)
-    ${f ? `: été ${fmtC(f[0], '°C')}, hiver ${fmtC(f[1], '°C')}, ${fmtC(f[2], 'mm')} de pluie par an, bilan estival ${fmtC(f[4], 'mm')} — ${ana[0]?.d >= 2.5 ? '<b>aucune des dix-huit villes n’a encore ce climat</b> ; les plus proches :' : '<b>ressemble au climat actuel de</b>'}
-    <div class="ana">${ana.map(x => `<span><b>${D.villes[x.v]}</b> <span class="note">${x.d < 1 ? 'très proche' : x.d < 1.5 ? 'proche' : x.d < 2.5 ? 'assez proche' : 'éloigné'}</span></span>`).join('')}
-    <button class="choisir" id="choisir-ana">Comparer avec ces villes</button></div>
-    <p class="note">Ce que ces villes plantent aujourd'hui donne une idée de ce qui pourra pousser demain dans la vôtre. Climat : CHELSA 1981–2010 et 2041–2070 (moyenne de 5 modèles), comme dans la palette.</p>` : ''}`;
+  const opts = D.villes.filter(n => D.meta[n].clim).map(n => `<option value="${n}"${n === cible.ville ? ' selected' : ''}>${nomV(n)}</option>`).join('');
+  const prox = d => d < 1 ? T('très proche', 'molto vicino') : d < 1.5 ? T('proche', 'vicino') : d < 2.5 ? T('assez proche', 'abbastanza vicino') : T('éloigné', 'lontano');
+  return `<b>${T('Le climat de', 'Il clima di')}</b> <select id="cible">${cible.f ? `<option value="" selected>${cible.nom}</option>` : ''}${opts}</select>
+    <b>${T('en 2050', 'nel 2050')}</b> (<select id="scen">${Object.entries(SCEN).map(([k, l]) => `<option value="${k}"${k === scen ? ' selected' : ''}>${l}</option>`).join('')}</select>)
+    ${f ? T(`: été ${fmtC(f[0], '°C')}, hiver ${fmtC(f[1], '°C')}, ${fmtC(f[2], 'mm')} de pluie par an, bilan estival ${fmtC(f[4], 'mm')} — `, `: estate ${fmtC(f[0], '°C')}, inverno ${fmtC(f[1], '°C')}, ${fmtC(f[2], 'mm')} di pioggia all’anno, bilancio estivo ${fmtC(f[4], 'mm')} — `)
+      + (ana[0]?.d >= 2.5 ? T('<b>aucune des dix-huit villes n’a encore ce climat</b> ; les plus proches :', '<b>nessuna delle diciotto città ha già questo clima</b>; le più vicine:') : T('<b>ressemble au climat actuel de</b>', '<b>somiglia al clima attuale di</b>')) + `
+    <div class="ana">${ana.map(x => `<span><b>${nomV(D.villes[x.v])}</b> <span class="note">${prox(x.d)}</span></span>`).join('')}
+    <button class="choisir" id="choisir-ana">${T('Comparer avec ces villes', 'Confronta con queste città')}</button></div>
+    <p class="note">${T('Ce que ces villes plantent aujourd\'hui donne une idée de ce qui pourra pousser demain dans la vôtre. Climat : CHELSA 1981–2010 et 2041–2070 (moyenne de 5 modèles), comme dans la palette.', 'Ciò che queste città piantano oggi dà un’idea di ciò che potrà crescere domani nella vostra. Clima: CHELSA 1981–2010 e 2041–2070 (media di 5 modelli), come nella palette.')}</p>` : ''}`;
 }
 // documents de référence par ville : [type, titre, lien] ; types : plan (stratégie), essences (guide, liste ou palette), données (inventaire)
 const DOCS = {
@@ -215,39 +289,41 @@ const DOCS = {
   Amsterdam: [['plan', 'Groenvisie 2020–2050', 'https://www.amsterdamsebos.nl/publish/pages/1021275/groenvisie_2020-2050_19012021.pdf'],
               ['données', 'Bomen (api.data.amsterdam.nl)', 'https://api.data.amsterdam.nl/v1/docs/datasets/bomen.html']],
 };
-const TYPE_DOC = { essences: 'essences', plan: 'plan', 'données': 'données' };
+const TYPE_DOC = T({ essences: 'essences', plan: 'plan', 'données': 'données' }, { essences: 'specie', plan: 'piano', 'données': 'dati' });
 // nom d'arbre → sa fiche dans l'outil (index.html#p=code TAXREF ou −GBIF) ; sans lien si l'espèce n'est pas dans la flore du site
-const lienFiche = (c, html, nom) => c ? `<a class="fiche" href="index.html#p=${c}" title="Fiche de ${nom.replace(/"/g, '')} dans Flora2050">${html}</a>` : html;
-const docsHTML = nom => (DOCS[nom] || []).length ? `<h3>Documents de référence</h3><ul class="docs">${[...DOCS[nom]].sort((a, b) => ['essences', 'plan', 'données'].indexOf(a[0]) - ['essences', 'plan', 'données'].indexOf(b[0]))
-  .map(([t, l, u]) => `<li><span class="type ${t === 'données' ? 'donnees' : t}">${TYPE_DOC[t]}</span> <a href="${u}" target="_blank" rel="noopener">${l}</a></li>`).join('')}</ul>` : '';
+const lienFiche = (c, html, nom) => c ? `<a class="fiche" href="index.html#p=${c}" title="${T('Fiche de', 'Scheda di')} ${nom.replace(/"/g, '')} ${T('dans', 'in')} Flora2050">${html}</a>` : html;
+const docsHTML = nom => (DOCS[nom] || []).length ? `<h3>${T('Documents de référence', 'Documenti di riferimento')}</h3><ul class="docs">${[...DOCS[nom]].sort((a, b) => ['essences', 'plan', 'données'].indexOf(a[0]) - ['essences', 'plan', 'données'].indexOf(b[0]))
+  .map(([t, l, u]) => `<li><span class="type ${t === 'données' ? 'donnees' : t}">${TYPE_DOC[t]}</span> <a href="${u}" target="_blank" rel="noopener">${T(l, DOC_IT[l] || l)}</a></li>`).join('')}</ul>` : '';
 function carteVille(v) {
   const nom = D.villes[v], t = D.tot[v][0], esp = groupe(v, e => e[0], 0), gen = groupe(v, e => e[0].split(' ')[0], 0), fam = groupe(v, e => e[2] || '?', 0);
-  const nomFr = Object.fromEntries(D.especes.map(e => [e[0], e[1]])), code = Object.fromEntries(D.especes.map(e => [e[0], e[5]]));
+  const nomFr = Object.fromEntries(D.especes.map(e => [e[0], nomE(e)])), code = Object.fromEntries(D.especes.map(e => [e[0], e[5]]));
   const nomLien = n => lienFiche(code[n], nomFr[n] || `<i>${n}</i>`, n);
-  const r3 = [['espèce', esp[0], 10], ['genre', gen[0], 20], ['famille', fam[0], 30]].map(([niv, x, seuil]) => { const p = pc(x?.[1] || 0, t);
-    return `<span>${niv}</span><div class="j10" title="${x?.[0] || ''} · seuil ${seuil} %"><i class="${p > seuil ? 'trop' : ''}" style="width:${Math.min(p, 100)}%"></i><s style="left:${seuil}%"></s></div><span class="${p > seuil ? 'trop-t' : ''}">${Math.round(p)} %</span>`; }).join('');
+  const r3 = [[T('espèce', 'specie'), esp[0], 10], [T('genre', 'genere'), gen[0], 20], [T('famille', 'famiglia'), fam[0], 30]].map(([niv, x, seuil]) => { const p = pc(x?.[1] || 0, t);
+    return `<span>${niv}</span><div class="j10" title="${x?.[0] || ''} · ${T('seuil', 'soglia')} ${seuil} %"><i class="${p > seuil ? 'trop' : ''}" style="width:${Math.min(p, 100)}%"></i><s style="left:${seuil}%"></s></div><span class="${p > seuil ? 'trop-t' : ''}">${Math.round(p)} %</span>`; }).join('');
   const rec = D.tot[v][2] ? groupe(v, e => e[0], 2).slice(0, 5) : [];
-  const [txt, url] = STRAT[nom] || ['', ''];
+  const [txtFr, url] = STRAT[nom] || ['', ''], txt = T(txtFr, STRAT_IT[nom]?.[0] || txtFr);
   const m = D.meta[nom], c = m.clim?.att;
-  return `<article class="ville"><h2>${nom}</h2>
-    <div class="lieu">${m.pays} · ${m.ambito}${c ? `<br>été ${fmtC(c[0], '°C')} · hiver ${fmtC(c[1], '°C')} · ${fmtC(c[2], 'mm')}/an` : ''}</div>
-    <div class="chiffres">${fmt(t)} arbres · ${fmt(esp.length)} espèces${D.sans_espece[v] ? ` · ${fmt(D.sans_espece[v])} sans espèce` : ''}</div>
-    <h3>Essences principales</h3><ol>${esp.slice(0, 5).map(([n, x]) => `<li>${nomLien(n)} <span class="note">${pcT(pc(x, t))}</span></li>`).join('')}</ol>
-    <h3>Ce qu’elle plante aujourd’hui</h3>${rec.length ? `<ol>${rec.map(([n, x]) => `<li>${nomLien(n)} <span class="note">${pcT(pc(x, D.tot[v][2]))}</span></li>`).join('')}</ol><p class="note">${m.rec} : ${fmt(D.tot[v][2])} arbres</p>` : '<p class="note">L’inventaire ne donne pas l’âge ni la date de plantation.</p>'}
-    <h3>Diversité (règle 10-20-30)</h3><div class="r3">${r3}</div>
-    ${txt ? `<h3>Stratégie</h3><p class="strat">${txt} <a href="${url}" target="_blank" rel="noopener">source</a></p>` : ''}
+  return `<article class="ville"><h2>${nomV(nom)}</h2>
+    <div class="lieu">${pays(m.pays)} · ${ambito(nom)}${c ? T(`<br>été ${fmtC(c[0], '°C')} · hiver ${fmtC(c[1], '°C')} · ${fmtC(c[2], 'mm')}/an`, `<br>estate ${fmtC(c[0], '°C')} · inverno ${fmtC(c[1], '°C')} · ${fmtC(c[2], 'mm')}/anno`) : ''}</div>
+    <div class="chiffres">${fmt(t)} ${T('arbres', 'alberi')} · ${fmt(esp.length)} ${T('espèces', 'specie')}${D.sans_espece[v] ? ` · ${fmt(D.sans_espece[v])} ${T('sans espèce', 'senza specie')}` : ''}</div>
+    <h3>${T('Essences principales', 'Specie principali')}</h3><ol>${esp.slice(0, 5).map(([n, x]) => `<li>${nomLien(n)} <span class="note">${pcT(pc(x, t))}</span></li>`).join('')}</ol>
+    <h3>${T('Ce qu’elle plante aujourd’hui', 'Cosa pianta oggi')}</h3>${rec.length ? `<ol>${rec.map(([n, x]) => `<li>${nomLien(n)} <span class="note">${pcT(pc(x, D.tot[v][2]))}</span></li>`).join('')}</ol><p class="note">${recDef(nom)} : ${fmt(D.tot[v][2])} ${T('arbres', 'alberi')}</p>` : `<p class="note">${T('L’inventaire ne donne pas l’âge ni la date de plantation.', 'L’inventario non indica né l’età né la data di impianto.')}</p>`}
+    <h3>${T('Diversité (règle 10-20-30)', 'Diversità (regola 10-20-30)')}</h3><div class="r3">${r3}</div>
+    ${txt ? `<h3>${T('Stratégie', 'Strategia')}</h3><p class="strat">${txt} <a href="${url}" target="_blank" rel="noopener">${T('source', 'fonte')}</a></p>` : ''}
     ${docsHTML(nom)}
   </article>`;
 }
 
+// nome mostrato : francese, o italiano nella versione italiana (altrimenti latino)
+const nomE = e => T(e[1], e[6] ? e[6][0].toUpperCase() + e[6].slice(1) : '');
 function dessine() {
   const pays = [...new Set(D.villes.map(n => D.meta[n].pays))].sort((a, b) => ((ORDRE_PAYS.indexOf(a) + 1) || 9) - ((ORDRE_PAYS.indexOf(b) + 1) || 9) || a.localeCompare(b, 'fr'));
   const groupes = [['France', ['France']], ['Italie', ['Italie']], ['Europe', pays.filter(x => !ORDRE_PAYS.includes(x))]];
-  $('choix').innerHTML = groupes.map(([g, ps]) => `<div class="pays"><span>${g}</span>${D.villes.map((n, v) => [n, v]).filter(([n]) => ps.includes(D.meta[n].pays))
-    .map(([n, v]) => `<button class="puce${choisies.includes(v) ? ' on' : ''}" data-v="${v}" title="${D.meta[n].pays}">${n}</button>`).join('')}</div>`).join('');
+  $('choix').innerHTML = (LANG === 'it' ? [groupes[1], groupes[0], groupes[2]] : groupes).map(([g, ps]) => `<div class="pays"><span>${T(g, PAYS_IT[g])}</span>${D.villes.map((n, v) => [n, v]).filter(([n]) => ps.includes(D.meta[n].pays))
+    .map(([n, v]) => `<button class="puce${choisies.includes(v) ? ' on' : ''}" data-v="${v}" title="${T(D.meta[n].pays, PAYS_IT[D.meta[n].pays])}">${nomV(n)}</button>`).join('')}</div>`).join('');
   $('climat').innerHTML = climatHTML();
   $('villes').style.setProperty('--n', Math.max(1, choisies.length));
-  $('villes').innerHTML = choisies.length ? choisies.map(carteVille).join('') : '<p class="note">Choisissez au moins une ville.</p>';
+  $('villes').innerHTML = choisies.length ? choisies.map(carteVille).join('') : `<p class="note">${T('Choisissez au moins une ville.', 'Scegliete almeno una città.')}</p>`;
   const q = new URLSearchParams(); if (choisies.length) q.set('villes', choisies.map(v => D.villes[v]).join(','));
   if (cible.f) { q.set('clim', cible.f.join(',')); q.set('lieu', cible.nom); } if (scen !== 'ssp370') q.set('c', scen);
   history.replaceState(null, '', q.toString() ? '?' + q.toString().replace(/%2C/g, ',') : location.pathname);
@@ -262,14 +338,18 @@ function tableau() {
   lignes.forEach(l => l.moy = l.p.reduce((a, b) => a + b, 0) / (cols.length || 1));   // chaque ville pèse autant
   const c = tri != null && cols.includes(tri) ? cols.indexOf(tri) : -1;
   lignes.sort((a, b) => c >= 0 ? b.p[c] - a.p[c] : b.moy - a.moy);
-  if (q) lignes = lignes.filter(l => (l.e[0] + ' ' + l.e[1]).toLowerCase().includes(q));
+  if (q) lignes = lignes.filter(l => (l.e[0] + ' ' + l.e[1] + ' ' + (l.e[6] || '')).toLowerCase().includes(q));
   const vus = tout || q ? lignes : lignes.slice(0, 50);
-  $('tete').innerHTML = `<tr><th data-tri="">Espèce${c < 0 ? ' <small>(part moyenne)</small>' : ''}</th>${cols.map(v => `<th data-tri="${v}" class="${v === tri ? 'actif' : ''}">${D.villes[v]}</th>`).join('')}</tr>`;
-  $('corps').innerHTML = vus.map(l => `<tr><td>${lienFiche(l.e[5], `${l.e[1] ? `<b>${l.e[1]}</b> · ` : ''}<i>${l.e[0]}</i>`, l.e[0])}${l.e[3] >= 2 ? ' <span class="badge inv" title="potentiel allergisant (RNSA)">allergie forte</span>' : ''}</td>${cols.map((v, j) => {
+  $('tete').innerHTML = `<tr><th data-tri="">${T('Espèce', 'Specie')}${c < 0 ? ` <small>${T('(part moyenne)', '(quota media)')}</small>` : ''}</th>${cols.map(v => `<th data-tri="${v}" class="${v === tri ? 'actif' : ''}">${nomV(D.villes[v])}</th>`).join('')}</tr>`;
+  $('corps').innerHTML = vus.map(l => `<tr><td>${lienFiche(l.e[5], `${nomE(l.e) ? `<b>${nomE(l.e)}</b> · ` : ''}<i>${l.e[0]}</i>`, l.e[0])}${l.e[3] >= 2 ? ` <span class="badge inv" title="${T('potentiel allergisant (RNSA)', 'potenziale allergenico (RNSA)')}">${T('allergie forte', 'allergia forte')}</span>` : ''}</td>${cols.map((v, j) => {
       const r = rangs.get(v).get(l.e[0]);
-      return l.p[j] > 0 ? `<td class="${r <= 10 ? 'top' : ''}">${pcT(l.p[j])}<span class="part"><i style="width:${Math.min(100, l.p[j] * 4)}%"></i></span><small>${r}<sup>e</sup></small></td>` : '<td class="note">–</td>'; }).join('')}</tr>`).join('');
+      return l.p[j] > 0 ? `<td class="${r <= 10 ? 'top' : ''}">${pcT(l.p[j])}<span class="part"><i style="width:${Math.min(100, l.p[j] * 4)}%"></i></span><small>${r}<sup>${T('e', 'º')}</sup></small></td>` : '<td class="note">–</td>'; }).join('')}</tr>`).join('');
   $('plus').hidden = tout || q || lignes.length <= 50;
-  $('plus').textContent = `Afficher les ${fmt(lignes.length)} espèces`;
+  $('plus').textContent = T(`Afficher les ${fmt(lignes.length)} espèces`, `Mostra tutte le ${fmt(lignes.length)} specie`);
+  if (LANG === 'it') { $('notes').innerHTML = `<b>Lettura.</b> Ogni casella dà la quota della specie tra gli ${MESURE[k]} della città e il suo rango (sfondo verde: le prime 10). Senza ordinamento, le specie sono classificate per quota media, ogni città con lo stesso peso; cliccate sul nome di una città per ordinare secondo quella.
+    ${sans.length ? `<br><b>${sans.map(v => nomV(D.villes[v])).join(', ')}</b>: l’inventario non distingue gli ${MESURE[k]}, ${sans.length > 1 ? 'colonne nascoste' : 'colonna nascosta'}.` : ''}
+    «Piantati di recente»: ${D.villes.filter(n => D.meta[n].rec).map(n => `${nomV(n)} ${recDef(n)}`).join('; ')}; altrove l’inventario non dà la data. Gli inventari non hanno tutti lo stesso perimetro (vedi sotto il nome di ogni città): a Lione e Copenaghen solo gli alberi in filare; le quote vanno quindi confrontate con prudenza. A Rennes gran parte dell’inventario non precisa la specie. «Filare»: strade (Berlino, Londra «Highways», Barcellona «viari», Zurigo, Copenaghen), fosse nei marciapiedi (Bologna), alberate (Torino), suoli pavimentati (Amsterdam). I nomi antichi o scritti male negli inventari (<i>Pirus</i>, <i>Betula verrucosa</i>…) sono ricondotti al nome accettato con GBIF; le cultivar senza specie restano sotto il nome commerciale.
+    <br><b>Fonti.</b> Inventari degli alberi open data di Parigi, Bordeaux Métropole, Rennes Métropole, Toulouse Métropole, Nantes Métropole, Strasburgo, Métropole de Lyon, Eurométropole de Metz, Comune di Milano, Bologna e Torino, Stadt Wien, Land Berlin (Baumbestand), Greater London Authority (London Tree Map 2025), Ajuntament de Barcelona, Stadt Zürich, Københavns Kommune e Gemeente Amsterdam; clima CHELSA v2.1; strategie: documenti delle città e delle aree metropolitane (link in ogni scheda); potenziale allergenico: guida <i>Végétation en ville</i> del RNSA (rete francese di sorveglianza aerobiologica); regola 10-20-30: F. S. Santamour Jr., «Trees for urban planting: diversity, uniformity, and common sense», <i>METRIA</i> 7, 1990.`; return; }
   $('notes').innerHTML = `<b>Lecture.</b> Chaque case donne la part de l’espèce parmi les ${MESURE[k]} de la ville et son rang (fond vert : les 10 premières). Sans tri, les espèces sont classées par part moyenne, chaque ville pesant autant ; cliquez sur le nom d’une ville pour trier selon elle.
     ${sans.length ? `<br><b>${sans.map(v => D.villes[v]).join(', ')}</b> : l’inventaire ne distingue pas les ${MESURE[k]}, colonne${sans.length > 1 ? 's' : ''} masquée${sans.length > 1 ? 's' : ''}.` : ''}
     « Plantés récemment » : ${D.villes.filter(n => D.meta[n].rec).map(n => `${n} ${D.meta[n].rec}`).join(' ; ')} ; ailleurs l’inventaire ne donne pas la date. Les inventaires n’ont pas tous le même périmètre (voir sous le nom de chaque ville) : à Lyon et Copenhague, seulement les arbres d’alignement ; les parts sont donc à comparer avec prudence. À Rennes, une grande partie de l’inventaire ne précise pas l’espèce. « Alignement » : rues (Berlin, Londres « Highways », Barcelone « viari », Zurich, Copenhague), fosses dans les trottoirs (Bologne), alignements (Turin), sols revêtus (Amsterdam). Les noms anciens ou mal orthographiés des inventaires (<i>Pirus</i>, <i>Betula verrucosa</i>…) sont ramenés au nom accepté avec GBIF ; les cultivars sans espèce restent sous leur nom de vente.

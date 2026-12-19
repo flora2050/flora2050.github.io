@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Étudier une coupe de rue — Flora2050</title>
+<meta name="titre-it" content="Studiare una sezione stradale — Flora2050">
+<script src="lingua.js"></script>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
 <style>
@@ -32,67 +34,71 @@
 </head>
 <body>
 <header>
-  <div class="testata"><h1><a href="./" style="color:inherit;text-decoration:none">Flora2050</a> <a class="beta" href="a-propos.html#beta" title="Site en version bêta : données et choix en cours de vérification">bêta</a></h1>
-  <nav class="pages" aria-label="Pages"><a href="./">Palette d'un site</a><a href="villes.html">Les arbres des villes</a><a href="coupe.html" aria-current="page">Coupe de rue</a><a href="a-propos.html">À propos et méthode</a></nav></div>
-  <p>Étudier une coupe de rue : proportions, vent, soleil et chaleur, selon la largeur de la rue, la hauteur des façades et la taille des arbres. Un outil d'esquisse, à ordres de grandeur.</p>
+  <div class="testata"><h1><a href="./" style="color:inherit;text-decoration:none">Flora2050</a> <a class="beta" href="a-propos.html#beta" title="Site en version bêta : données et choix en cours de vérification" data-it-title="Sito in versione beta: dati e scelte in corso di verifica" data-it="beta">bêta</a></h1>
+  <nav class="pages" aria-label="Pages"><a href="./" data-it="Palette di un sito">Palette d'un site</a><a href="villes.html" data-it="Gli alberi delle città">Les arbres des villes</a><a href="coupe.html" aria-current="page" data-it="Sezione stradale">Coupe de rue</a><a href="a-propos.html" data-it="Chi siamo e metodo">À propos et méthode</a></nav></div>
+  <p data-it="Studiare una sezione stradale: proporzioni, vento, sole e calore, secondo la larghezza della strada, l'altezza delle facciate e la dimensione degli alberi. Uno strumento di schizzo, per ordini di grandezza.">Étudier une coupe de rue : proportions, vent, soleil et chaleur, selon la largeur de la rue, la hauteur des façades et la taille des arbres. Un outil d'esquisse, à ordres de grandeur.</p>
 </header>
 
 <div class="grille">
   <div class="panneau" id="reglages">
-    <h2>La rue</h2>
-    <div class="ctl"><div class="titre">Ville (latitude)<output id="o-lat"></output></div><select id="lat"></select></div>
-    <div class="ctl"><div class="titre">Largeur entre façades<output id="o-W"></output></div><input type="range" id="W" min="6" max="60" step="1" value="26"></div>
-    <div class="ctl"><div class="titre"><span>Façade <span id="c-g">de gauche</span></span><output id="o-H"></output></div><input type="range" id="H" min="3" max="50" step="1" value="18"></div>
-    <div class="ctl"><div class="titre"><span>Façade <span id="c-d">de droite</span></span><output id="o-H2"></output></div><input type="range" id="H2" min="3" max="50" step="1" value="18"></div>
-    <div class="ctl"><div class="titre">Largeur des trottoirs<output id="o-T"></output></div><input type="range" id="T" min="1" max="10" step="0.5" value="5"></div>
-    <div class="ctl">Orientation de la rue<div class="choix" id="orient" data-v="90">
-      <button data-v="0">nord–sud</button><button data-v="45">NE–SO</button><button data-v="90">est–ouest</button><button data-v="135">NO–SE</button></div></div>
+    <h2 data-it="La strada">La rue</h2>
+    <div class="ctl"><div class="titre"><span data-it="Città (latitudine)">Ville (latitude)</span><output id="o-lat"></output></div><select id="lat"></select></div>
+    <div class="ctl"><div class="titre"><span data-it="Larghezza tra le facciate">Largeur entre façades</span><output id="o-W"></output></div><input type="range" id="W" min="6" max="60" step="1" value="26"></div>
+    <div class="ctl"><div class="titre"><span><span data-it="Facciata">Façade</span> <span id="c-g">de gauche</span></span><output id="o-H"></output></div><input type="range" id="H" min="3" max="50" step="1" value="18"></div>
+    <div class="ctl"><div class="titre"><span><span data-it="Facciata">Façade</span> <span id="c-d">de droite</span></span><output id="o-H2"></output></div><input type="range" id="H2" min="3" max="50" step="1" value="18"></div>
+    <div class="ctl"><div class="titre"><span data-it="Larghezza dei marciapiedi">Largeur des trottoirs</span><output id="o-T"></output></div><input type="range" id="T" min="1" max="10" step="0.5" value="5"></div>
+    <div class="ctl"><span data-it="Orientamento della strada">Orientation de la rue</span><div class="choix" id="orient" data-v="90">
+      <button data-v="0" data-it="nord–sud">nord–sud</button><button data-v="45">NE–SO</button><button data-v="90" data-it="est–ovest">est–ouest</button><button data-v="135">NO–SE</button></div></div>
 
-    <h2>Les arbres</h2>
+    <h2 data-it="Gli alberi">Les arbres</h2>
     <p class="note" id="espece" hidden></p>
-    <div class="ctl">Plantation<div class="choix" id="rangs" data-v="2">
-      <button data-v="0">aucun</button><button data-v="1">un trottoir</button><button data-v="2">deux trottoirs</button><button data-v="3">terre-plein central</button></div></div>
-    <div class="ctl">Taille adulte<div class="choix" id="taille" data-v="m">
-      <button data-v="p">petit</button><button data-v="m">moyen</button><button data-v="g">grand</button></div></div>
-    <div class="ctl"><div class="titre">Hauteur totale<output id="o-A"></output></div><input type="range" id="A" min="3" max="35" step="0.5" value="12"></div>
-    <div class="ctl"><div class="titre">Diamètre du houppier<output id="o-D"></output></div><input type="range" id="D" min="2" max="20" step="0.5" value="7"></div>
-    <div class="ctl"><div class="titre">Hauteur du tronc sous couronne<output id="o-F"></output></div><input type="range" id="F" min="1.5" max="10" step="0.5" value="4"></div>
-    <div class="ctl">Feuillage<div class="choix" id="feuil" data-v="0.25">
-      <button data-v="0.1">dense</button><button data-v="0.25">moyen</button><button data-v="0.45">léger</button></div></div>
+    <div class="ctl"><span data-it="Impianto">Plantation</span><div class="choix" id="rangs" data-v="2">
+      <button data-v="0" data-it="nessuno">aucun</button><button data-v="1" data-it="un marciapiede">un trottoir</button><button data-v="2" data-it="due marciapiedi">deux trottoirs</button><button data-v="3" data-it="spartitraffico centrale">terre-plein central</button></div></div>
+    <div class="ctl"><span data-it="Dimensione adulta">Taille adulte</span><div class="choix" id="taille" data-v="m">
+      <button data-v="p" data-it="piccolo">petit</button><button data-v="m" data-it="medio">moyen</button><button data-v="g" data-it="grande">grand</button></div></div>
+    <div class="ctl"><div class="titre"><span data-it="Altezza totale">Hauteur totale</span><output id="o-A"></output></div><input type="range" id="A" min="3" max="35" step="0.5" value="12"></div>
+    <div class="ctl"><div class="titre"><span data-it="Diametro della chioma">Diamètre du houppier</span><output id="o-D"></output></div><input type="range" id="D" min="2" max="20" step="0.5" value="7"></div>
+    <div class="ctl"><div class="titre"><span data-it="Altezza del fusto sotto chioma">Hauteur du tronc sous couronne</span><output id="o-F"></output></div><input type="range" id="F" min="1.5" max="10" step="0.5" value="4"></div>
+    <div class="ctl"><span data-it="Fogliame">Feuillage</span><div class="choix" id="feuil" data-v="0.25">
+      <button data-v="0.1" data-it="denso">dense</button><button data-v="0.25" data-it="medio">moyen</button><button data-v="0.45" data-it="leggero">léger</button></div></div>
 
-    <h2>Le moment</h2>
-    <div class="ctl">Vent dominant<div class="choix" id="vent" data-v="perp">
-      <button data-v="perp">en travers de la rue</button><button data-v="para">dans l'axe</button></div></div>
-    <div class="ctl">Jour<div class="choix" id="jourch" data-v="23.44">
-      <button data-v="23.44">21 juin</button><button data-v="0">équinoxe</button><button data-v="-23.44">21 décembre</button></div></div>
-    <div class="ctl"><div class="titre">Heure solaire<output id="o-h"></output></div><input type="range" id="h" min="5" max="19" step="0.25" value="15"></div>
-    <div class="ctl"><div class="titre">Température de l'air<output id="o-Ta"></output></div><input type="range" id="Ta" min="-5" max="42" step="1" value="30"></div>
-    <p class="note">Heure solaire : en France, ajouter environ 2 h en été et 1 h en hiver pour l'heure légale.</p>
+    <h2 data-it="Il momento">Le moment</h2>
+    <div class="ctl"><span data-it="Vento dominante">Vent dominant</span><div class="choix" id="vent" data-v="perp">
+      <button data-v="perp" data-it="di traverso alla strada">en travers de la rue</button><button data-v="para" data-it="lungo l'asse">dans l'axe</button></div></div>
+    <div class="ctl"><span data-it="Giorno">Jour</span><div class="choix" id="jourch" data-v="23.44">
+      <button data-v="23.44" data-it="21 giugno">21 juin</button><button data-v="0" data-it="equinozio">équinoxe</button><button data-v="-23.44" data-it="21 dicembre">21 décembre</button></div></div>
+    <div class="ctl"><div class="titre"><span data-it="Ora solare">Heure solaire</span><output id="o-h"></output></div><input type="range" id="h" min="5" max="19" step="0.25" value="15"></div>
+    <div class="ctl"><div class="titre"><span data-it="Temperatura dell'aria">Température de l'air</span><output id="o-Ta"></output></div><input type="range" id="Ta" min="-5" max="42" step="1" value="30"></div>
+    <p class="note" data-it="Ora solare: in Italia e in Francia aggiungere circa 2 h in estate e 1 h in inverno per l'ora legale.">Heure solaire : en France, ajouter environ 2 h en été et 1 h en hiver pour l'heure légale.</p>
   </div>
 
   <div>
-    <svg id="coupe" role="img" aria-label="Coupe de la rue"></svg>
+    <svg id="coupe" role="img" aria-label="Coupe de la rue" data-it-aria-label="Sezione della strada"></svg>
     <div class="resultats" id="res"></div>
   </div>
 </div>
 
 <div class="limites note">
-  <p><b>Ce que l'outil simplifie.</b> La rue est vue en coupe et supposée longue et régulière ; un rang d'arbres est traité comme une bande continue de houppiers (en réalité, l'espacement des troncs laisse passer soleil et vent). Les régimes de vent et l'îlot de chaleur nocturne suivent des relations empiriques établies pour des rues dégagées, par nuit claire et vent faible. La chaleur ressentie est calculée pour un piéton au milieu de chaque trottoir, par ciel clair, avec des températures de surface simplifiées (sol au soleil nettement plus chaud que l'air, façades un peu plus chaudes) : elle donne l'écart entre soleil et ombre, pas une valeur à la décimale. Pour un projet, ces ordres de grandeur se vérifient avec une simulation (ENVI-met, SOLENE-microclimat) ou des mesures sur place.</p>
-  <p><b>Sources.</b> T. R. Oke, « Street design and urban canopy layer climate », <i>Energy and Buildings</i> 11, 1988 (régimes d'écoulement selon H/W) ; T. R. Oke, « Canyon geometry and the nocturnal urban heat island », <i>Journal of Climatology</i> 1, 1981 (îlot de chaleur et facteur de vue du ciel) ; C. Gromke et B. Ruck, « Influence of trees on the dispersion of pollutants in an urban street canyon », <i>Atmospheric Environment</i> 41, 2007 ; D. E. Bowler et al., « Urban greening to cool towns and cities: a systematic review », <i>Landscape and Urban Planning</i> 97, 2010 ; B. Addepalli et E. R. Pardyjak, « Investigation of the flow structure in step-up street canyons », <i>Boundary-Layer Meteorology</i> 148, 2013, et « A study of flow fields in step-down street canyons », <i>Environmental Fluid Mechanics</i> 15, 2015 (façades de hauteurs différentes) ; F. Lindberg, B. Holmer et S. Thorsson, « SOLWEIG 1.0 – Modelling spatial variations of 3D radiant fluxes and mean radiant temperature in complex urban settings », <i>International Journal of Biometeorology</i> 52, 2008, et norme VDI 3787 partie 2, 2008 (température moyenne radiante) ; J. Konarska et al., « Transmissivity of solar radiation through crowns of single urban trees », <i>Theoretical and Applied Climatology</i> 117, 2014. Taille des arbres choisis depuis une fiche : hauteur adulte de l'espèce (LEDA Traitbase), houppier estimé.</p>
+  <p class="l-it"><b>Cosa semplifica lo strumento.</b> La strada è vista in sezione e supposta lunga e regolare; un filare di alberi è trattato come una fascia continua di chiome (in realtà, la distanza tra i fusti lascia passare sole e vento). I regimi di vento e l'isola di calore notturna seguono relazioni empiriche stabilite per strade libere, con notte serena e vento debole. Il calore percepito è calcolato per un pedone al centro di ogni marciapiede, con cielo sereno e temperature superficiali semplificate (suolo al sole molto più caldo dell'aria, facciate un po' più calde): dà la differenza tra sole e ombra, non un valore al decimale. Per un progetto, questi ordini di grandezza si verificano con una simulazione (ENVI-met, SOLENE-microclimat) o con misure sul posto.</p>
+  <p class="l-it"><b>Fonti.</b> T. R. Oke, «Street design and urban canopy layer climate», <i>Energy and Buildings</i> 11, 1988 (regimi di flusso secondo H/W); T. R. Oke, «Canyon geometry and the nocturnal urban heat island», <i>Journal of Climatology</i> 1, 1981 (isola di calore e fattore di vista del cielo); C. Gromke e B. Ruck, «Influence of trees on the dispersion of pollutants in an urban street canyon», <i>Atmospheric Environment</i> 41, 2007; D. E. Bowler et al., «Urban greening to cool towns and cities: a systematic review», <i>Landscape and Urban Planning</i> 97, 2010; B. Addepalli e E. R. Pardyjak, «Investigation of the flow structure in step-up street canyons», <i>Boundary-Layer Meteorology</i> 148, 2013, e «A study of flow fields in step-down street canyons», <i>Environmental Fluid Mechanics</i> 15, 2015 (facciate di altezze diverse); F. Lindberg, B. Holmer e S. Thorsson, «SOLWEIG 1.0 – Modelling spatial variations of 3D radiant fluxes and mean radiant temperature in complex urban settings», <i>International Journal of Biometeorology</i> 52, 2008, e norma VDI 3787 parte 2, 2008 (temperatura media radiante); J. Konarska et al., «Transmissivity of solar radiation through crowns of single urban trees», <i>Theoretical and Applied Climatology</i> 117, 2014. Dimensione degli alberi scelti da una scheda: altezza adulta della specie (LEDA Traitbase), chioma stimata.</p>
+  <p class="l-fr"><b>Ce que l'outil simplifie.</b> La rue est vue en coupe et supposée longue et régulière ; un rang d'arbres est traité comme une bande continue de houppiers (en réalité, l'espacement des troncs laisse passer soleil et vent). Les régimes de vent et l'îlot de chaleur nocturne suivent des relations empiriques établies pour des rues dégagées, par nuit claire et vent faible. La chaleur ressentie est calculée pour un piéton au milieu de chaque trottoir, par ciel clair, avec des températures de surface simplifiées (sol au soleil nettement plus chaud que l'air, façades un peu plus chaudes) : elle donne l'écart entre soleil et ombre, pas une valeur à la décimale. Pour un projet, ces ordres de grandeur se vérifient avec une simulation (ENVI-met, SOLENE-microclimat) ou des mesures sur place.</p>
+  <p class="l-fr"><b>Sources.</b> T. R. Oke, « Street design and urban canopy layer climate », <i>Energy and Buildings</i> 11, 1988 (régimes d'écoulement selon H/W) ; T. R. Oke, « Canyon geometry and the nocturnal urban heat island », <i>Journal of Climatology</i> 1, 1981 (îlot de chaleur et facteur de vue du ciel) ; C. Gromke et B. Ruck, « Influence of trees on the dispersion of pollutants in an urban street canyon », <i>Atmospheric Environment</i> 41, 2007 ; D. E. Bowler et al., « Urban greening to cool towns and cities: a systematic review », <i>Landscape and Urban Planning</i> 97, 2010 ; B. Addepalli et E. R. Pardyjak, « Investigation of the flow structure in step-up street canyons », <i>Boundary-Layer Meteorology</i> 148, 2013, et « A study of flow fields in step-down street canyons », <i>Environmental Fluid Mechanics</i> 15, 2015 (façades de hauteurs différentes) ; F. Lindberg, B. Holmer et S. Thorsson, « SOLWEIG 1.0 – Modelling spatial variations of 3D radiant fluxes and mean radiant temperature in complex urban settings », <i>International Journal of Biometeorology</i> 52, 2008, et norme VDI 3787 partie 2, 2008 (température moyenne radiante) ; J. Konarska et al., « Transmissivity of solar radiation through crowns of single urban trees », <i>Theoretical and Applied Climatology</i> 117, 2014. Taille des arbres choisis depuis une fiche : hauteur adulte de l'espèce (LEDA Traitbase), houppier estimé.</p>
 </div>
 
 <footer>
-  <p class="soutien">Flora2050 est gratuit, sans publicité et sans compte. S'il vous sert dans vos projets, vous pouvez soutenir sa mise à jour et son développement. <a class="bouton-soutien" href="https://ko-fi.com/flora2050" target="_blank" rel="noopener">♥ Soutenir Flora2050</a></p>
+  <p class="soutien"><span data-it="Flora2050 è gratuito, senza pubblicità e senza account. Se vi è utile nei vostri progetti, potete sostenerne l'aggiornamento e lo sviluppo.">Flora2050 est gratuit, sans publicité et sans compte. S'il vous sert dans vos projets, vous pouvez soutenir sa mise à jour et son développement.</span> <a class="bouton-soutien" href="https://ko-fi.com/flora2050" target="_blank" rel="noopener" data-it="♥ Sostieni Flora2050">♥ Soutenir Flora2050</a></p>
 </footer>
 
 <script>
 const $ = id => document.getElementById(id);
-const VILLES = [['Lille', 50.63], ['Metz', 49.12], ['Paris', 48.86], ['Strasbourg', 48.57], ['Rennes', 48.11], ['Nantes', 47.22],
-  ['Lyon', 45.76], ['Milan', 45.46], ['Bordeaux', 44.84], ['Montpellier', 43.61], ['Toulouse', 43.6], ['Marseille', 43.3], ['Rome', 41.9], ['Bari', 41.12], ['Palerme', 38.12]];
+const VILLES = T([['Lille', 50.63], ['Metz', 49.12], ['Paris', 48.86], ['Strasbourg', 48.57], ['Rennes', 48.11], ['Nantes', 47.22],
+  ['Lyon', 45.76], ['Milan', 45.46], ['Bordeaux', 44.84], ['Montpellier', 43.61], ['Toulouse', 43.6], ['Marseille', 43.3], ['Rome', 41.9], ['Bari', 41.12], ['Palerme', 38.12]],
+  [['Bolzano', 46.5], ['Milano', 45.46], ['Torino', 45.07], ['Venezia', 45.44], ['Bologna', 44.49], ['Genova', 44.41], ['Firenze', 43.77], ['Roma', 41.9], ['Napoli', 40.85], ['Bari', 41.12],
+   ['Cagliari', 39.22], ['Palermo', 38.12], ['Catania', 37.5], ['Lille', 50.63], ['Paris', 48.86], ['Lyon', 45.76], ['Marseille', 43.3]]);
 const TAILLES = { p: [7, 4.5, 2.5], m: [12, 7, 4], g: [22, 12, 6] };     // hauteur, diamètre du houppier, tronc (m)
 const TA_JOUR = { '23.44': 30, '0': 18, '-23.44': 6 };                    // température de l'air proposée : après-midi chaud de juin, équinoxe, décembre
-const rad = Math.PI / 180, fmt = (x, n = 0) => x.toLocaleString('fr-FR', { maximumFractionDigits: n, minimumFractionDigits: n });
-$('lat').innerHTML = VILLES.map(([v, l]) => `<option value="${l}"${v === 'Paris' ? ' selected' : ''}>${v}</option>`).join('');
+const rad = Math.PI / 180, fmt = (x, n = 0) => x.toLocaleString(T('fr-FR', 'it-IT'), { maximumFractionDigits: n, minimumFractionDigits: n });
+$('lat').innerHTML = VILLES.map(([v, l]) => `<option value="${l}"${v === T('Paris', 'Milano') ? ' selected' : ''}>${v}</option>`).join('');
 
 // boutons à choix unique
 document.querySelectorAll('.choix').forEach(g => {
@@ -186,12 +192,12 @@ function dessine(p, hw, s, d, cotes) {
   // soleil
   if (s.e > 0) {
     const ang = Math.atan2(1, -d), R = Math.min(p.W * 0.45 + haut * 0.4, haut * 0.85), cx = p.W / 2 + R * Math.cos(ang) * 0.6, cy = -Math.min(haut * 0.9, Math.max(p.HG, p.HD, p.A) + 1.5 + R * Math.sin(ang) * 0.2);
-    g += `<circle cx="${cx}" cy="${cy}" r="${fs * 0.7}" fill="#f2b84b"/><text x="${cx}" y="${cy - fs * 1.1}" font-size="${fs * 0.8}" text-anchor="middle" fill="#8a5a12">soleil ${fmt(s.e / rad)}°</text>`;
-  } else g += `<text x="${p.W / 2}" y="${-haut + fs * 1.5}" font-size="${fs}" text-anchor="middle" fill="#6b705f">soleil couché</text>`;
+    g += `<circle cx="${cx}" cy="${cy}" r="${fs * 0.7}" fill="#f2b84b"/><text x="${cx}" y="${cy - fs * 1.1}" font-size="${fs * 0.8}" text-anchor="middle" fill="#8a5a12">${T('soleil', 'sole')} ${fmt(s.e / rad)}°</text>`;
+  } else g += `<text x="${p.W / 2}" y="${-haut + fs * 1.5}" font-size="${fs}" text-anchor="middle" fill="#6b705f">${T('soleil couché', 'sole tramontato')}</text>`;
   // cotes
   g += `<text x="${p.W / 2}" y="${fs * 2}" font-size="${fs * 0.85}" text-anchor="middle" fill="#23281f">W = ${p.W} m</text>`;
   g += `<text x="${-M + fs * 0.4}" y="${-p.HG + fs * 1.3}" font-size="${fs * 0.85}" fill="#23281f">${p.HG} m</text><text x="${p.W + M - fs * 0.4}" y="${-p.HD + fs * 1.3}" font-size="${fs * 0.85}" text-anchor="end" fill="#23281f">${p.HD} m</text>`;
-  g += `<text x="${-M + fs * 0.3}" y="${fs * 2}" font-size="${fs * 0.8}" fill="#6b705f">façade ${cotes[0]}</text><text x="${p.W + M - fs * 0.3}" y="${fs * 2}" font-size="${fs * 0.8}" text-anchor="end" fill="#6b705f">façade ${cotes[1]}</text>`;
+  g += `<text x="${-M + fs * 0.3}" y="${fs * 2}" font-size="${fs * 0.8}" fill="#6b705f">${T('façade', 'facciata')} ${cotes[0]}</text><text x="${p.W + M - fs * 0.3}" y="${fs * 2}" font-size="${fs * 0.8}" text-anchor="end" fill="#6b705f">${T('façade', 'facciata')} ${cotes[1]}</text>`;
   svg.innerHTML = `<defs><marker id="fl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6f9a"/></marker></defs>` + g;
 }
 
@@ -204,7 +210,7 @@ function vent(p, hw, fs, sw) {
       if (p.xs.some(xc => Math.hypot((x - xc) / p.r, (z - p.zc) / p.rv) < 1)) continue;
       g += `<circle cx="${x}" cy="${-z}" r="${rr}" fill="none" stroke="${bleu}" stroke-width="${w / 2}"/><circle cx="${x}" cy="${-z}" r="${rr / 3}" fill="${bleu}"/>`;
     }
-    return g + `<text x="${p.W / 2}" y="${top}" font-size="${fs * 0.8}" text-anchor="middle" fill="${bleu}">vent dans l'axe : canalisation</text>`;
+    return g + `<text x="${p.W / 2}" y="${top}" font-size="${fs * 0.8}" text-anchor="middle" fill="${bleu}">${T('vent dans l\'axe : canalisation', 'vento lungo l\'asse: incanalamento')}</text>`;
   }
   let g = `<path d="M${-p.W * 0.2},${top} L${p.W * 1.2},${top}" stroke="${bleu}" stroke-width="${w}" fill="none" marker-end="url(#fl)"/>`;
   if (hw < 0.3) {                   // rugosité isolée : l'écoulement replonge dans la rue
@@ -232,49 +238,56 @@ const occupation = p => p.xs.length * Math.PI * p.r * p.rv / (p.W * p.H);      /
 // ---------- résultats
 function textes(p, hw, s, d, cotes) {
   const svf = vueCiel(p, p.W / 2), dT = 7.54 + 3.97 * Math.log(hw), occ = occupation(p);
-  const regime = p.vent === 'para' ? null : hw < 0.3 ? ['rugosité isolée', 'les bâtiments sont trop éloignés pour se gêner : le vent replonge dans la rue et la balaie. Rue bien ventilée, exposée au vent.']
-    : hw < 0.65 ? ['interférence de sillages', 'le remous derrière la façade au vent atteint la façade suivante : écoulement irrégulier, ventilation encore bonne.']
-    : hw < 2 ? ['écoulement rasant', 'le vent passe au-dessus des toits et entraîne un tourbillon dans la rue : l’air de la rue se renouvelle mal, la pollution du trafic s’accumule côté façade sous le vent (à gauche).']
-    : ['rue encaissée', 'deux tourbillons superposés : le tourbillon du bas, faible, ne se renouvelle presque plus.'];
+  const regime = p.vent === 'para' ? null : hw < 0.3 ? T(['rugosité isolée', 'les bâtiments sont trop éloignés pour se gêner : le vent replonge dans la rue et la balaie. Rue bien ventilée, exposée au vent.'], ['rugosità isolata', 'gli edifici sono troppo lontani per disturbarsi: il vento si rituffa nella strada e la spazza. Strada ben ventilata, esposta al vento.'])
+    : hw < 0.65 ? T(['interférence de sillages', 'le remous derrière la façade au vent atteint la façade suivante : écoulement irrégulier, ventilation encore bonne.'], ['interferenza di scie', 'il vortice dietro la facciata sopravvento raggiunge la facciata successiva: flusso irregolare, ventilazione ancora buona.'])
+    : hw < 2 ? T(['écoulement rasant', 'le vent passe au-dessus des toits et entraîne un tourbillon dans la rue : l’air de la rue se renouvelle mal, la pollution du trafic s’accumule côté façade sous le vent (à gauche).'], ['flusso radente', 'il vento passa sopra i tetti e trascina un vortice nella strada: l’aria della strada si rinnova male, l’inquinamento del traffico si accumula sul lato della facciata sottovento (a sinistra).'])
+    : T(['rue encaissée', 'deux tourbillons superposés : le tourbillon du bas, faible, ne se renouvelle presque plus.'], ['strada incassata', 'due vortici sovrapposti: quello in basso, debole, non si rinnova quasi più.']);
   // conflits géométriques
   const alertes = [];
   for (const xc of p.xs) {
-    if (xc - p.r < 0.5 || xc + p.r > p.W - 0.5) alertes.push(`houppier à moins de 50 cm d’une façade (prévoir ${fmt(p.r + 1)} m entre tronc et façade, ou un arbre plus étroit)`);
-    if (p.A > p.H + 2 && hw >= 0.65) alertes.push('arbre plus haut que les façades : il dépasse dans le vent des toits');
+    if (xc - p.r < 0.5 || xc + p.r > p.W - 0.5) alertes.push(T(`houppier à moins de 50 cm d’une façade (prévoir ${fmt(p.r + 1)} m entre tronc et façade, ou un arbre plus étroit)`, `chioma a meno di 50 cm da una facciata (prevedere ${fmt(p.r + 1)} m tra fusto e facciata, o un albero più stretto)`));
+    if (p.A > p.H + 2 && hw >= 0.65) alertes.push(T('arbre plus haut que les façades : il dépasse dans le vent des toits', 'albero più alto delle facciate: sporge nel vento dei tetti'));
   }
-  if (p.xs.length === 2 && 2 * p.r > p.xs[1] - p.xs[0]) alertes.push('les deux rangs se touchent : voûte continue au-dessus de la chaussée');
+  if (p.xs.length === 2 && 2 * p.r > p.xs[1] - p.xs[0]) alertes.push(T('les deux rangs se touchent : voûte continue au-dessus de la chaussée', 'i due filari si toccano: volta continua sopra la carreggiata'));
   const bloc = (t, c) => `<div class="bloc"><h3>${t}</h3>${c}</div>`;
-  let html = bloc('Proportions', `<div class="gros">H/W = ${fmt(hw, 2)}</div>${p.HG !== p.HD ? `<p class="note">hauteur moyenne des deux façades, ${fmt(p.H, 1)} m</p>` : ''}<p>${hw < 0.3 ? 'Rue large, ouverte' : hw < 0.65 ? 'Rue moyennement ouverte' : hw < 2 ? 'Rue-canyon' : 'Rue très encaissée'}. Facteur de vue du ciel au centre : <b>${fmt(svf * 100)} %</b>${p.xs.length ? ', moins sous les houppiers' : ''}.</p>${[...new Set(alertes)].map(a => `<p class="alerte">⚠ ${a}.</p>`).join('')}`);
+  let html = bloc(T('Proportions', 'Proporzioni'), `<div class="gros">H/W = ${fmt(hw, 2)}</div>${p.HG !== p.HD ? `<p class="note">${T('hauteur moyenne des deux façades', 'altezza media delle due facciate')}, ${fmt(p.H, 1)} m</p>` : ''}<p>${hw < 0.3 ? T('Rue large, ouverte', 'Strada larga, aperta') : hw < 0.65 ? T('Rue moyennement ouverte', 'Strada mediamente aperta') : hw < 2 ? T('Rue-canyon', 'Strada-canyon') : T('Rue très encaissée', 'Strada molto incassata')}. ${T('Facteur de vue du ciel au centre', 'Fattore di vista del cielo al centro')} : <b>${fmt(svf * 100)} %</b>${p.xs.length ? T(', moins sous les houppiers', ', meno sotto le chiome') : ''}.</p>${[...new Set(alertes)].map(a => `<p class="alerte">⚠ ${a}.</p>`).join('')}`);
 
   let v = p.vent === 'para'
-    ? `<p><b>Canalisation.</b> Le vent parallèle file dans la rue et accélère quand elle se resserre ; la rue se ventile bien. ${p.xs.length ? 'Les rangs d’arbres freinent le vent au niveau du piéton : utile en hiver, plus discutable pour l’évacuation de la pollution.' : ''}</p>`
+    ? T(`<p><b>Canalisation.</b> Le vent parallèle file dans la rue et accélère quand elle se resserre ; la rue se ventile bien. ${p.xs.length ? 'Les rangs d’arbres freinent le vent au niveau du piéton : utile en hiver, plus discutable pour l’évacuation de la pollution.' : ''}</p>`,
+        `<p><b>Incanalamento.</b> Il vento parallelo scorre nella strada e accelera quando si restringe; la strada si ventila bene. ${p.xs.length ? 'I filari frenano il vento all’altezza del pedone: utile in inverno, più discutibile per l’evacuazione dell’inquinamento.' : ''}</p>`)
     : `<p><b>${regime[0][0].toUpperCase() + regime[0].slice(1)}</b> : ${regime[1]}</p>`;
   // façades inégales, vent de gauche à droite (Addepalli et Pardyjak, 2013, 2015)
-  if (p.vent === 'perp' && p.HD > p.HG * 1.2) v += `<p><b>Rue « à gradin montant »</b> : la façade qui reçoit le vent (${cotes[1]}), plus haute, rabat l'air des toits dans la rue. Le tourbillon est plus vigoureux et la rue se ventile mieux qu'avec deux façades égales ; au pied de cette façade, l'air descend et le vent peut être sensible.</p>`;
-  if (p.vent === 'perp' && p.HG > p.HD * 1.2) v += `<p><b>Rue « à gradin descendant »</b> : la rue est dans le sillage du bâtiment d'où vient le vent (façade ${cotes[0]}), plus haut. Le vent au sol est faible et l'air se renouvelle mal ; c'est la situation la moins favorable pour la pollution, à éviter de densifier par des houppiers serrés.</p>`;
-  if (p.xs.length && p.vent === 'perp') v += `<p>Les houppiers occupent <b>${fmt(occ * 100)} %</b> de la coupe. ${hw >= 0.65
-    ? (occ > 0.04 ? 'Ils freinent le tourbillon : dans une rue-canyon, des arbres denses font monter la concentration de polluants côté façade sous le vent (points bruns) et la baissent un peu côté façade au vent (Gromke et Ruck, 2007). Préférer des couronnes légères, espacées, qui ne touchent ni les façades ni la couronne voisine.' : 'Leur effet sur le tourbillon reste faible.')
-    : 'Dans une rue ouverte, ils coupent le vent sans enfermer l’air : peu de risque d’accumulation de polluants.'}</p>`;
-  html += bloc('Vent', v);
+  if (p.vent === 'perp' && p.HD > p.HG * 1.2) v += T(`<p><b>Rue « à gradin montant »</b> : la façade qui reçoit le vent (${cotes[1]}), plus haute, rabat l'air des toits dans la rue. Le tourbillon est plus vigoureux et la rue se ventile mieux qu'avec deux façades égales ; au pied de cette façade, l'air descend et le vent peut être sensible.</p>`,
+    `<p><b>Strada «a gradino ascendente»</b>: la facciata che riceve il vento (${cotes[1]}), più alta, spinge l'aria dei tetti nella strada. Il vortice è più vigoroso e la strada si ventila meglio che con due facciate uguali; ai piedi di questa facciata l'aria scende e il vento può farsi sentire.</p>`);
+  if (p.vent === 'perp' && p.HG > p.HD * 1.2) v += T(`<p><b>Rue « à gradin descendant »</b> : la rue est dans le sillage du bâtiment d'où vient le vent (façade ${cotes[0]}), plus haut. Le vent au sol est faible et l'air se renouvelle mal ; c'est la situation la moins favorable pour la pollution, à éviter de densifier par des houppiers serrés.</p>`,
+    `<p><b>Strada «a gradino discendente»</b>: la strada è nella scia dell'edificio da cui viene il vento (facciata ${cotes[0]}), più alto. Il vento al suolo è debole e l'aria si rinnova male; è la situazione meno favorevole per l'inquinamento, da non infittire con chiome serrate.</p>`);
+  if (p.xs.length && p.vent === 'perp') v += `<p>${T('Les houppiers occupent', 'Le chiome occupano il')} <b>${fmt(occ * 100)} %</b> ${T('de la coupe.', 'della sezione.')} ${hw >= 0.65
+    ? (occ > 0.04 ? T('Ils freinent le tourbillon : dans une rue-canyon, des arbres denses font monter la concentration de polluants côté façade sous le vent (points bruns) et la baissent un peu côté façade au vent (Gromke et Ruck, 2007). Préférer des couronnes légères, espacées, qui ne touchent ni les façades ni la couronne voisine.', 'Frenano il vortice: in una strada-canyon, alberi densi fanno salire la concentrazione di inquinanti sul lato della facciata sottovento (punti marroni) e la abbassano un po’ sul lato sopravvento (Gromke e Ruck, 2007). Preferire chiome leggere, distanziate, che non tocchino né le facciate né la chioma vicina.') : T('Leur effet sur le tourbillon reste faible.', 'Il loro effetto sul vortice resta debole.'))
+    : T('Dans une rue ouverte, ils coupent le vent sans enfermer l’air : peu de risque d’accumulation de polluants.', 'In una strada aperta tagliano il vento senza chiudere l’aria: poco rischio di accumulo di inquinanti.')}</p>`;
+  html += bloc(T('Vent', 'Vento'), v);
 
   const po = partOmbre(p, s);
   const hs = heuresSoleil(p);
-  html += bloc('Soleil et ombre', po
-    ? `<div class="gros">${fmt((po[0] + po[1]) * 100)} % de la rue à l’ombre</div><p>à ${$('o-h').textContent} : ${fmt(po[0] * 100)} % par les bâtiments, ${fmt(po[1] * 100)} % par les arbres. Soleil à ${fmt(s.e / rad)}° au-dessus de l’horizon.</p>
-       <p>Soleil direct sur le trottoir ${cotes[0]} : <b>${fmt(hs[0], 1)} h</b> ; trottoir ${cotes[1]} : <b>${fmt(hs[1], 1)} h</b> (ce jour, sans les arbres).</p>`
-    : '<p>Le soleil est couché.</p>' + `<p>Soleil direct, sans les arbres : trottoir ${cotes[0]} ${fmt(hs[0], 1)} h, trottoir ${cotes[1]} ${fmt(hs[1], 1)} h.</p>`);
+  html += bloc(T('Soleil et ombre', 'Sole e ombra'), po
+    ? T(`<div class="gros">${fmt((po[0] + po[1]) * 100)} % de la rue à l’ombre</div><p>à ${$('o-h').textContent} : ${fmt(po[0] * 100)} % par les bâtiments, ${fmt(po[1] * 100)} % par les arbres. Soleil à ${fmt(s.e / rad)}° au-dessus de l’horizon.</p>
+       <p>Soleil direct sur le trottoir ${cotes[0]} : <b>${fmt(hs[0], 1)} h</b> ; trottoir ${cotes[1]} : <b>${fmt(hs[1], 1)} h</b> (ce jour, sans les arbres).</p>`,
+        `<div class="gros">${fmt((po[0] + po[1]) * 100)} % della strada in ombra</div><p>alle ${$('o-h').textContent}: ${fmt(po[0] * 100)} % per gli edifici, ${fmt(po[1] * 100)} % per gli alberi. Sole a ${fmt(s.e / rad)}° sopra l’orizzonte.</p>
+       <p>Sole diretto sul marciapiede ${cotes[0]}: <b>${fmt(hs[0], 1)} h</b>; marciapiede ${cotes[1]}: <b>${fmt(hs[1], 1)} h</b> (in questo giorno, senza gli alberi).</p>`)
+    : T('<p>Le soleil est couché.</p>' + `<p>Soleil direct, sans les arbres : trottoir ${cotes[0]} ${fmt(hs[0], 1)} h, trottoir ${cotes[1]} ${fmt(hs[1], 1)} h.</p>`,
+        '<p>Il sole è tramontato.</p>' + `<p>Sole diretto, senza gli alberi: marciapiede ${cotes[0]} ${fmt(hs[0], 1)} h, marciapiede ${cotes[1]} ${fmt(hs[1], 1)} h.</p>`));
 
-  html += bloc('Chaleur', `<p><b>La nuit.</b> Plus la rue est encaissée, moins elle voit le ciel et moins elle se refroidit. Par nuit claire et sans vent, l’écart maximal avec la campagne est de l’ordre de <b>${hw < 0.2 ? 'quelques dixièmes de degré' : `${fmt(Math.max(0, dT), 0)} °C`}</b> pour H/W = ${fmt(hw, 2)} (relation d’Oke, 1981${hw > 3 ? ', hors de son domaine de validité' : ''}). ${p.xs.length ? 'Une voûte d’arbres dense réduit encore la vue du ciel et ralentit un peu le refroidissement nocturne.' : ''}</p>
+  html += bloc(T('Chaleur', 'Calore'), LANG === 'it' ? `<p><b>Di notte.</b> Più la strada è incassata, meno vede il cielo e meno si raffredda. Con notte serena e senza vento, la differenza massima con la campagna è dell’ordine di <b>${hw < 0.2 ? 'qualche decimo di grado' : `${fmt(Math.max(0, dT), 0)} °C`}</b> per H/W = ${fmt(hw, 2)} (relazione di Oke, 1981${hw > 3 ? ', fuori dal suo campo di validità' : ''}). ${p.xs.length ? 'Una volta di alberi densa riduce ancora la vista del cielo e rallenta un po’ il raffreddamento notturno.' : ''}</p>
+    <p><b>Di giorno.</b> Sotto una chioma densa, suolo e facciate restano molto più freschi che al sole: il comfort del pedone cambia nettamente, mentre l’aria guadagna solo qualche decimo, fino a 1 o 2 °C. I parchi urbani sono in media quasi 1 °C più freschi di giorno della città intorno (Bowler et al., 2010).</p>` : `<p><b>La nuit.</b> Plus la rue est encaissée, moins elle voit le ciel et moins elle se refroidit. Par nuit claire et sans vent, l’écart maximal avec la campagne est de l’ordre de <b>${hw < 0.2 ? 'quelques dixièmes de degré' : `${fmt(Math.max(0, dT), 0)} °C`}</b> pour H/W = ${fmt(hw, 2)} (relation d’Oke, 1981${hw > 3 ? ', hors de son domaine de validité' : ''}). ${p.xs.length ? 'Une voûte d’arbres dense réduit encore la vue du ciel et ralentit un peu le refroidissement nocturne.' : ''}</p>
     <p><b>Le jour.</b> Sous un houppier dense, le sol et les façades restent beaucoup plus frais qu’au soleil : le confort du piéton change nettement, alors que l’air ne gagne que quelques dixièmes à 1 ou 2 °C. Les parcs urbains sont en moyenne près de 1 °C plus frais le jour que la ville autour (Bowler et al., 2010).</p>`);
 
   // chaleur ressentie : température moyenne radiante au milieu de chaque trottoir
   const pts = [p.T / 2, p.W - p.T / 2], tm = pts.map(x => tmrt(p, s, x)), ref = pts.map(x => tmrt({ ...p, xs: [] }, s, x));
-  const etat = x => { if (s.e <= 0) return 'nuit'; const o = ombre(p, d, x), ob = ombre({ ...p, xs: [] }, d, x); return ob === 1 ? 'ombre des bâtiments' : o > 0.02 ? 'sous les arbres' : 'au soleil'; };
-  html += bloc('Chaleur ressentie au piéton', `<p>Température moyenne radiante, à ${$('o-h').textContent}, air à ${p.Ta} °C :</p>`
-    + pts.map((x, i) => `<p>trottoir ${cotes[i]} : <span class="gros">${fmt(tm[i])} °C</span> <span class="note">${etat(x)}${p.xs.length && Math.abs(ref[i] - tm[i]) >= 3 ? ` ; sans les arbres ${fmt(ref[i])} °C` : ''}</span></p>`).join('')
-    + courbeTmrt(p) + `<p class="note">Elle résume le rayonnement reçu par le corps (soleil direct, sol, façades, ciel) et pèse autant que la température de l'air dans le confort d'été. Au soleil d'un après-midi de juin, elle dépasse souvent 55 °C ; à l'ombre d'un houppier dense, elle reste proche de l'air (Lindberg et al., 2008 ; Konarska et al., 2014).</p>`);
+  const etat = x => { if (s.e <= 0) return T('nuit', 'notte'); const o = ombre(p, d, x), ob = ombre({ ...p, xs: [] }, d, x); return ob === 1 ? T('ombre des bâtiments', 'ombra degli edifici') : o > 0.02 ? T('sous les arbres', 'sotto gli alberi') : T('au soleil', 'al sole'); };
+  html += bloc(T('Chaleur ressentie au piéton', 'Calore percepito dal pedone'), `<p>${T(`Température moyenne radiante, à ${$('o-h').textContent}, air à ${p.Ta} °C :`, `Temperatura media radiante, alle ${$('o-h').textContent}, aria a ${p.Ta} °C:`)}</p>`
+    + pts.map((x, i) => `<p>${T('trottoir', 'marciapiede')} ${cotes[i]} : <span class="gros">${fmt(tm[i])} °C</span> <span class="note">${etat(x)}${p.xs.length && Math.abs(ref[i] - tm[i]) >= 3 ? ` ; ${T('sans les arbres', 'senza gli alberi')} ${fmt(ref[i])} °C` : ''}</span></p>`).join('')
+    + courbeTmrt(p) + `<p class="note">${T('Elle résume le rayonnement reçu par le corps (soleil direct, sol, façades, ciel) et pèse autant que la température de l\'air dans le confort d\'été. Au soleil d\'un après-midi de juin, elle dépasse souvent 55 °C ; à l\'ombre d\'un houppier dense, elle reste proche de l\'air (Lindberg et al., 2008 ; Konarska et al., 2014).', 'Riassume la radiazione ricevuta dal corpo (sole diretto, suolo, facciate, cielo) e pesa quanto la temperatura dell\'aria nel comfort estivo. Al sole di un pomeriggio di giugno supera spesso i 55 °C; all\'ombra di una chioma densa resta vicina all\'aria (Lindberg et al., 2008; Konarska et al., 2014).')}</p>`);
 
-  html += bloc('Ombre au fil du jour', courbe(p) + '<p class="note">Part de la largeur de rue à l’ombre, de l’aube au crépuscule : gris, bâtiments ; vert, arbres.</p>');
+  html += bloc(T('Ombre au fil du jour', 'Ombra durante il giorno'), courbe(p) + `<p class="note">${T('Part de la largeur de rue à l’ombre, de l’aube au crépuscule : gris, bâtiments ; vert, arbres.', 'Quota della larghezza della strada in ombra, dall’alba al tramonto: grigio, edifici; verde, alberi.')}</p>`);
   $('res').innerHTML = html;
 }
 
@@ -305,7 +318,7 @@ function courbeTmrt(p) {          // les deux trottoirs au fil du jour, avec les
   for (const t of [6, 9, 12, 15, 18]) g += `<text x="${X(t)}" y="${Hc + 12}" font-size="10" text-anchor="middle" fill="#6b705f">${t} h</text>`;
   g += `<text x="2" y="9" font-size="9" fill="#6b705f">${hi} °C</text><text x="2" y="${Hc - 2}" font-size="9" fill="#6b705f">${lo} °C</text>`;
   const c = $('c-g').textContent, d = $('c-d').textContent;
-  return `<svg id="jour" viewBox="0 -4 ${L} ${Hc + 18}">${g}<line x1="0" x2="${L}" y1="${Hc}" y2="${Hc}" stroke="#dcd8cc"/></svg><p class="note"><span style="color:#2f6f9a">━</span> trottoir ${c} · <span style="color:#b5782a">━</span> trottoir ${d}, de l'aube au crépuscule</p>`;
+  return `<svg id="jour" viewBox="0 -4 ${L} ${Hc + 18}">${g}<line x1="0" x2="${L}" y1="${Hc}" y2="${Hc}" stroke="#dcd8cc"/></svg><p class="note"><span style="color:#2f6f9a">━</span> ${T('trottoir', 'marciapiede')} ${c} · <span style="color:#b5782a">━</span> ${T('trottoir', 'marciapiede')} ${d}${T(', de l\'aube au crépuscule', ', dall\'alba al tramonto')}</p>`;
 }
 function heuresSoleil(p) {          // heures de soleil direct au milieu de chaque trottoir (bâtiments seuls)
   const q = { ...p, xs: [] }, pts = [p.T / 2, p.W - p.T / 2], h = [0, 0];
@@ -329,7 +342,7 @@ if (qs.get('espece') && hEsp > 0) {
   $('A').value = A; $('D').value = D; $('F').value = F;
   $('taille').dataset.v = ''; $('taille').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', false));
   const nom = qs.get('nom') || qs.get('espece');
-  $('espece').innerHTML = `<b>${nom.replace(/</g, '')}</b>${nom !== qs.get('espece') ? ` <i>${qs.get('espece').replace(/</g, '')}</i>` : ''} : hauteur adulte de l'espèce ${fmt(hEsp, 1)} m${hEsp > 35 ? ' (ramenée à 35 m)' : ''}, souvent moins en rue ; houppier et tronc estimés, à ajuster.`;
+  $('espece').innerHTML = `<b>${nom.replace(/</g, '')}</b>${nom !== qs.get('espece') ? ` <i>${qs.get('espece').replace(/</g, '')}</i>` : ''} : ${T(`hauteur adulte de l'espèce ${fmt(hEsp, 1)} m${hEsp > 35 ? ' (ramenée à 35 m)' : ''}, souvent moins en rue ; houppier et tronc estimés, à ajuster.`, `altezza adulta della specie ${fmt(hEsp, 1)} m${hEsp > 35 ? ' (ridotta a 35 m)' : ''}, spesso meno in strada; chioma e fusto stimati, da regolare.`)}`;
   $('espece').hidden = false;
 }
 calcule();
