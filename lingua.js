@@ -28,6 +28,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const t = document.querySelector('meta[name="titre-it"]'); if (t) document.title = t.content;
     const h = location.hash && document.getElementById(location.hash.slice(1) + '-it'); if (h) setTimeout(() => h.scrollIntoView(), 0);   // ancres doublées (#beta → #beta-it)
   }
+  // bouton « retour » : courriel assemblé ici (absent du texte de la page), avec la page d'origine
+  for (const a of document.querySelectorAll('.bouton-retour[data-u]')) {
+    const sujet = T('Flora2050 – retour (bêta)', 'Flora2050 – segnalazione (beta)');
+    const corps = T('Page : ', 'Pagina: ') + location.href + '\n\n' + T('Erreur, plante manquante ou idée :\n', 'Errore, pianta mancante o idea:\n');
+    a.href = `mailto:${a.dataset.u}@${a.dataset.d}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
+    a.addEventListener('click', () => compteEvt('retour'));
+  }
   const nav = document.querySelector('nav.pages');           // sélecteur FR | IT à droite des pages
   if (nav) {
     const s = document.createElement('span'); s.className = 'langues'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', T('Langue', 'Lingua'));
