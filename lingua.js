@@ -14,6 +14,7 @@ const T = (fr, it) => LANG === 'it' ? it : fr;
 document.documentElement.lang = LANG;
 document.documentElement.dataset.lang = LANG;
 function changeLangue(l) {
+  compteEvt('langue-' + l);
   try { localStorage.setItem('lingua', l); } catch { /* */ }
   const u = new URL(location.href); u.searchParams.delete('lang');
   location.replace(u.toString());
@@ -35,3 +36,8 @@ document.addEventListener('DOMContentLoaded', () => {
     nav.after(s);
   }
 });
+
+// Compteur de visites GoatCounter (sans cookies) : événements anonymes.
+function compteEvt(nom) {
+  try { window.goatcounter?.count?.({ path: nom, title: nom, event: true }); } catch {}
+}

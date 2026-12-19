@@ -1021,6 +1021,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#vue-p
 $('#vp-imprimer').addEventListener('click', () => window.print());
 $('#vp-lien').addEventListener('click', async e => {
   const url = `${location.origin}${location.pathname}?palette=${vpListe.map(i => D.specie[i][9]).join(',')}${location.hash}`;
+  compteEvt('copie-lien');
   try { await navigator.clipboard.writeText(url); e.target.textContent = T('✓ Lien copié', '✓ Link copiato'); } catch { prompt(T('Lien de la palette :', 'Link della palette:'), url); }
   setTimeout(() => e.target.textContent = T('Copier le lien', 'Copia il link'), 2500);
 });
@@ -1036,5 +1037,5 @@ $('#export').addEventListener('click', () => {
              ...palette.map(p0 => { const i0 = D.specie.findIndex(s => s[0] === p0.lat); return i0 >= 0 ? { ...entreePalette(i0), statut: p0.statut, origine: p0.origine, vl: p0.vl } : p0; })   // textes dans la langue de l'export
                .map(p => [p.lat, p.fr, p.fam, p.port || '', p.statut, ...p.eive, p.origine || '', p.vl, p.clim || '', p.ville || '', p.recent || '', p.pollen || '', p.melli || '', p.sante || '', p.fito || '', ...(i => i < 0 ? ['', '', ''] : [floraison(floBits(i) || '000000000000'), nomCouleurs(i), socialite(i) ? `${SOCIAL[socialite(i)][0]} : ${SOCIAL[socialite(i)][1]}` : ''])(D.specie.findIndex(s => s[0] === p.lat)), urlRHS(p.lat)])];
   const csv = '﻿' + t.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); exporte = true; majPassi(); a.download = T('palette-vegetale.csv', 'palette-vegetale-it.csv'); a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); exporte = true; majPassi(); compteEvt('export-csv'); a.download = T('palette-vegetale.csv', 'palette-vegetale-it.csv'); a.click();
 });
