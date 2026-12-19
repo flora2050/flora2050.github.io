@@ -79,11 +79,11 @@ function guidePdfHTML(x) {
   if (!x || !Object.keys(x).length) return '';
   const SV = ['climat local', 'eau', 'biodiversité'];
   const l = [
-    x.fl && `floraison ${floraison(x.fl)}${x.ft ? ` (${x.ft.toLowerCase()})` : ''}`, x.fr && `fructification ${floraison(x.fr)}`,
+    x.fl && `floraison ${floraison(x.fl)}${x.ft ? ` (${x.ft.replace(/^./, c => c.toLowerCase())})` : ''}`, x.fr && `fructification ${floraison(x.fr)}`,
     x.sv && x.sv.some(v => v != null) && `services Sésame ${x.sv.map((v, k) => v != null ? `${SV[k]} ${v}/10` : '').filter(Boolean).join(', ')}`,
-    x.sec && `sécheresse : ${x.sec.toLowerCase()}`, x.ch && `chaleur : ${x.ch.toLowerCase()}`, x.ru && `rusticité : ${x.ru.toLowerCase()}`,
-    x.ta && `taille : ${x.ta.toLowerCase()}`, x.ec === 'Oui' && 'sensible aux échaudures', x.dr === 'Oui' && 'drageonne', x.ep === 'Oui' && 'épineux',
-    x.ge && !/^(aucune?|ras|non)\b/i.test(x.ge) && `gêne : ${x.ge.toLowerCase()}`].filter(Boolean);
+    x.sec && `sécheresse : ${x.sec.replace(/^./, c => c.toLowerCase())}`, x.ch && `chaleur : ${x.ch.replace(/^./, c => c.toLowerCase())}`, x.ru && `rusticité : ${x.ru.replace(/^./, c => c.toLowerCase())}`,
+    x.ta && `taille : ${x.ta.replace(/^./, c => c.toLowerCase())}`, x.ec === 'Oui' && 'sensible aux échaudures', x.dr === 'Oui' && 'drageonne', x.ep === 'Oui' && 'épineux',
+    x.ge && !/^(aucune?|ras|non)\b/i.test(x.ge) && `gêne : ${x.ge.replace(/^./, c => c.toLowerCase())}`].filter(Boolean);
   return l.length ? `<div class="guide-pdf"><small>${l.join(' ; ')}</small></div>` : '';
 }
 // Plaine Commune, Plan Arbre 2030 : liste des essences présumées adaptées au changement climatique (u.p, script/plaine_commune.py)
