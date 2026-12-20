@@ -300,7 +300,7 @@ function textes(p, hw, s, d, cotes) {
   const pts = [p.T / 2, p.W - p.T / 2], tm = pts.map(x => tmrt(p, s, x)), ref = pts.map(x => tmrt({ ...p, xs: [] }, s, x));
   const etat = x => { if (s.e <= 0) return T('nuit', 'notte'); const o = ombre(p, d, x), ob = ombre({ ...p, xs: [] }, d, x); return ob === 1 ? T('ombre des bâtiments', 'ombra degli edifici') : o > 0.02 ? T('sous les arbres', 'sotto gli alberi') : T('au soleil', 'al sole'); };
   html += bloc(T('Chaleur ressentie au piéton', 'Calore percepito dal pedone'), `<p>${T(`Température moyenne radiante, à ${$('o-h').textContent}, air à ${p.Ta} °C :`, `Temperatura media radiante, alle ${$('o-h').textContent}, aria a ${p.Ta} °C:`)}</p>`
-    + pts.map((x, i) => `<p>${T('trottoir', 'marciapiede')} ${cotes[i]} : <span class="gros">${fmt(tm[i])} °C</span> <span class="note">${etat(x)}${p.xs.length && Math.abs(ref[i] - tm[i]) >= 3 ? ` ; ${T('sans les arbres', 'senza gli alberi')} ${fmt(ref[i])} °C` : ''}</span></p>`).join('')
+    + pts.map((x, i) => `<p>${T('trottoir', 'marciapiede')} ${cotes[i]} : <span class="gros">${fmt(tm[i])} °C</span> <span class="note">${etat(x)}${p.xs.length && Math.abs(ref[i] - tm[i]) >= 3 ? ` ; ${T('sans les arbres', 'senza gli alberi')} ${fmt(ref[i])} °C${tm[i] > ref[i] ? T(' (à l’ombre, le houppier cache le ciel, plus frais que les feuilles)', ' (all’ombra, la chioma nasconde il cielo, più fresco delle foglie)') : ''}` : ''}</span></p>`).join('')
     + courbeTmrt(p) + `<p class="note">${T('Elle résume le rayonnement reçu par le corps (soleil direct, sol, façades, ciel) et pèse autant que la température de l\'air dans le confort d\'été. Au soleil d\'un après-midi de juin, elle dépasse souvent 55 °C ; à l\'ombre d\'un houppier dense, elle reste proche de l\'air (Lindberg et al., 2008 ; Konarska et al., 2014).', 'Riassume la radiazione ricevuta dal corpo (sole diretto, suolo, facciate, cielo) e pesa quanto la temperatura dell\'aria nel comfort estivo. Al sole di un pomeriggio di giugno supera spesso i 55 °C; all\'ombra di una chioma densa resta vicina all\'aria (Lindberg et al., 2008; Konarska et al., 2014).')}</p>`);
 
   html += bloc(T('Ombre au fil du jour', 'Ombra durante il giorno'), courbe(p) + `<p class="note">${T('Part de la largeur de rue à l’ombre, de l’aube au crépuscule : gris, bâtiments ; vert, arbres.', 'Quota della larghezza della strada in ombra, dall’alba al tramonto: grigio, edifici; verde, alberi.')}</p>`);
@@ -339,7 +339,7 @@ function tmrt(p, s, x) {
 }
 function courbeTmrt(p) {          // les deux trottoirs au fil du jour, avec les arbres
   const L = 300, Hc = 70, pts = [p.T / 2, p.W - p.T / 2], series = [[], []];
-  for (let t = 4; t <= 20; t += 0.5) { const s = soleil(p.lat, p.decl, t); pts.forEach((x, i) => series[i].push([t, tmrt(p, s, x)])); }
+  for (let t = 4; t <= 20; t += 0.05) { const s = soleil(p.lat, p.decl, t); pts.forEach((x, i) => series[i].push([t, tmrt(p, s, x)])); }   // pas fin : les fenêtres de soleil entre houppier et façade durent parfois moins d'une demi-heure
   const tous = series.flat().map(v => v[1]), lo = Math.floor(Math.min(...tous) / 5) * 5, hi = Math.ceil(Math.max(...tous) / 5) * 5 || lo + 5;
   const X = t => (t - 4) / 16 * L, Y = v => Hc - (v - lo) / (hi - lo || 1) * Hc;
   let g = series.map((sr, i) => `<polyline fill="none" stroke="${i ? '#b5782a' : '#2f6f9a'}" stroke-width="1.6" points="${sr.map(([t, v]) => `${X(t)},${Y(v)}`).join(' ')}"/>`).join('');
