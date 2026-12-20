@@ -26,6 +26,8 @@
   .sintesi > div { display: flex; flex-direction: column; line-height: 1.3; }
   .sintesi b { font-size: 1.15rem; } .sintesi > div > span:last-child { font-size: .85rem; }
   .sintesi .alerte { grid-column: 1 / -1; margin: .2rem 0 0; }
+  .legende { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .4rem; font-size: .8rem; color: #4d5346; }
+  .legende span { display: inline-flex; align-items: center; gap: .35rem; } .legende svg { width: 26px; height: 14px; flex: none; }
   .resultats { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .8rem; margin-top: .8rem; }
   .bloc { background: var(--carte); border: 1px solid var(--trait); border-radius: 8px; padding: .7rem .9rem; font-size: .92rem; line-height: 1.45; }
   .bloc h3 { margin: 0 0 .35rem; font-size: .95rem; color: var(--vert); }
@@ -79,6 +81,7 @@
 
   <div>
     <svg id="coupe" role="img" aria-label="Coupe de la rue" data-it-aria-label="Sezione della strada"></svg>
+    <div class="legende" id="legende"></div>
     <div class="resultats" id="res"></div>
   </div>
 </div>
@@ -204,9 +207,27 @@ function dessine(p, hw, s, d, cotes) {
   g += `<text x="${p.W / 2}" y="${fs * 2}" font-size="${fs * 0.85}" text-anchor="middle" fill="#23281f">W = ${p.W} m</text>`;
   g += `<text x="${-M + fs * 0.4}" y="${-p.HG + fs * 1.3}" font-size="${fs * 0.85}" fill="#23281f">${p.HG} m</text><text x="${p.W + M - fs * 0.4}" y="${-p.HD + fs * 1.3}" font-size="${fs * 0.85}" text-anchor="end" fill="#23281f">${p.HD} m</text>`;
   g += `<text x="${-M + fs * 0.3}" y="${fs * 2}" font-size="${fs * 0.8}" fill="#6b705f">${T('façade', 'facciata')} ${cotes[0]}</text><text x="${p.W + M - fs * 0.3}" y="${fs * 2}" font-size="${fs * 0.8}" text-anchor="end" fill="#6b705f">${T('façade', 'facciata')} ${cotes[1]}</text>`;
+  legende(p, hw, s);
   svg.innerHTML = `<defs><marker id="fl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6f9a"/></marker></defs>` + g;
 }
 
+function legende(p, hw, s) {
+  const b = '#2f6f9a', ic = c => `<svg viewBox="0 0 26 14" aria-hidden="true">${c}</svg>`, it = (c, t) => `<span>${ic(c)}${t}</span>`;
+  const fr = p.vent === 'perp' && p.xs.length && freinTourb(p) && hw >= 0.3, l = [];
+  if (s.e > 0) l.push(it('<circle cx="13" cy="7" r="5" fill="#f2b84b"/>', T('soleil (hauteur au-dessus de l’horizon)', 'sole (altezza sull’orizzonte)')));
+  if (p.vent === 'perp') {
+    l.push(it(`<path d="M2,7 H21" stroke="${b}" stroke-width="2"/><path d="M19,3 L25,7 L19,11 z" fill="${b}"/>`, T('vent au-dessus des toits', 'vento sopra i tetti')));
+    if (hw >= 0.3 && !fr) l.push(it(`<ellipse cx="13" cy="7" rx="10" ry="5" fill="none" stroke="${b}" stroke-width="1.6"/>`, T('tourbillon dans la rue', 'vortice nella strada')));
+    if (fr) l.push(it(`<ellipse cx="13" cy="7" rx="10" ry="5" fill="none" stroke="${b}" stroke-width="1.6" stroke-dasharray="4 3" opacity=".6"/>`, T('tourbillon freiné par les houppiers', 'vortice frenato dalle chiome')));
+    if (fr) l.push(it('<circle cx="7" cy="9" r="2" fill="#8a4b12"/><circle cx="13" cy="5" r="2" fill="#8a4b12" opacity=".7"/><circle cx="19" cy="10" r="2" fill="#8a4b12" opacity=".4"/>', T('polluants du trafic (plus foncé = plus concentré)', 'inquinanti del traffico (più scuro = più concentrato)')));
+  } else l.push(it(`<circle cx="13" cy="7" r="5" fill="none" stroke="${b}" stroke-width="1.4"/><circle cx="13" cy="7" r="1.7" fill="${b}"/>`, T('vent dans l’axe, vu de face (plus grand = plus rapide)', 'vento lungo l’asse, visto di fronte (più grande = più veloce)')));
+  if (p.xs.length) l.push(it(`<ellipse cx="13" cy="7" rx="9" ry="6" fill="#3d6b35" opacity=".7"/>`, T('houppier (plus clair = feuillage plus léger)', 'chioma (più chiara = fogliame più leggero)')));
+  if (s.e > 0) {
+    l.push(it('<polygon points="2,13 2,1 24,13" fill="#5a6470" opacity=".25"/>', T('ombre portée des bâtiments', 'ombra proiettata dagli edifici')));
+    l.push(it('<rect x="0" y="3" width="8" height="8" fill="#2f3a2b" opacity=".7"/><rect x="9" y="3" width="8" height="8" fill="#2f3a2b" opacity=".3"/><rect x="18" y="3" width="8" height="8" fill="#8b8f86"/>', T('bande sous le sol : ombre (foncé) ou soleil', 'fascia sotto il suolo: ombra (scuro) o sole')));
+  }
+  $('legende').innerHTML = l.join('');
+}
 function vent(p, hw, fs, sw) {
   const bleu = '#2f6f9a', w = sw * 2, top = -Math.max(p.HG, p.HD) - fs * 1.6, freine = p.xs.length && freinTourb(p);
   if (p.vent === 'para') {          // canalisation : l'air file dans l'axe, plus vite au centre
