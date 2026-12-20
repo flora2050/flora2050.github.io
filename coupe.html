@@ -214,7 +214,8 @@ function vent(p, hw, fs, sw) {
     }
     return g + `<text x="${p.W / 2}" y="${top}" font-size="${fs * 0.8}" text-anchor="middle" fill="${bleu}">${T('vent dans l\'axe : canalisation', 'vento lungo l\'asse: incanalamento')}</text>`;
   }
-  let g = `<path d="M${-p.W * 0.2},${top} L${p.W * 1.2},${top}" stroke="${bleu}" stroke-width="${w}" fill="none" marker-end="url(#fl)"/>`;
+  let g = `<path d="M${-p.W * 0.2},${top} L${p.W * 1.2},${top}" stroke="${bleu}" stroke-width="${w}" fill="none" marker-end="url(#fl)"/>`
+    + `<text x="${-p.W * 0.2}" y="${top - fs * 0.45}" font-size="${fs * 0.8}" fill="${bleu}">${T('vent dominant →', 'vento dominante →')}</text>`;
   if (hw < 0.3) {                   // rugosité isolée : l'écoulement replonge dans la rue
     g += `<path d="M${p.W * 0.1},${-p.H - fs * 0.6} Q${p.W * 0.45},${-p.H * 0.1} ${p.W * 0.92},${-p.H * 0.4}" stroke="${bleu}" stroke-width="${w}" fill="none" marker-end="url(#fl)"/>`;
     g += tourb(p.H * 0.35, -p.H * 0.35, p.H * 0.3, p.H * 0.3, bleu, w * 0.7, false);
@@ -227,7 +228,15 @@ function vent(p, hw, fs, sw) {
     g += tourb(p.W / 2, -p.H * 0.74, p.W * 0.38, p.H * 0.2, bleu, w, freine);
     g += tourb(p.W / 2, -p.H * 0.27, p.W * 0.34, p.H * 0.18, bleu, w * 0.6, true, true);
   }
-  if (freine && hw >= 0.3) for (let i = 0; i < 9; i++) g += `<circle cx="${p.W * 0.04 + (i % 3) * p.W * 0.05}" cy="${-0.6 - Math.floor(i / 3) * 0.9}" r="${fs * 0.12}" fill="#8a4b12" opacity=".7"/>`;
+  if (freine && hw >= 0.3) {        // le tourbillon remonte à gauche : les gaz du trafic s'y concentrent (Gromke et Ruck, 2007)
+    const brun = '#8a4b12', h = k => (Math.sin(k * 12.9898) * 43758.5453) % 1, ha = k => Math.abs(h(k));   // pseudo-hasard stable
+    const pt = (x, z, o) => `<circle cx="${x}" cy="${-z}" r="${fs * 0.14}" fill="${brun}" opacity="${o}"/>`;
+    const larg = Math.min(2.4, p.W * 0.12);
+    for (let i = 0; i < 34; i++) { const z = 0.25 + 3.2 * ha(i + 7) ** 1.6; g += pt(0.25 + larg * ha(i + 1) * (1 - z / 5), z, 0.85 - z * 0.12); }   // plus dense au sol, contre la façade
+    for (let i = 0; i < 6; i++) g += pt(p.W - 0.25 - 1.6 * ha(i + 51), 0.25 + 1.6 * ha(i + 71), .3);
+    g += `<text x="${-fs * 0.3}" y="${-2.2}" font-size="${fs * 0.7}" text-anchor="end" fill="${brun}">${T('polluants', 'inquinanti')}</text>`
+       + `<text x="${-fs * 0.3}" y="${-2.2 + fs * 0.8}" font-size="${fs * 0.6}" text-anchor="end" fill="${brun}">${T('sous le vent', 'sottovento')}</text>`;
+  }
   return g;
 }
 // ellipse fléchée ; sens horaire = vent de gauche à droite (descend le long de la façade de droite)
