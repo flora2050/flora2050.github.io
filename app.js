@@ -451,7 +451,7 @@ async function calcule() {
     if (!lumiereOK || !portOK) continue;
     const accord = reglees.size ? 1 - ecart / reglees.size / TOL : 1;      // valeurs par défaut : pas une information sur le site
     if (lim.length) nLim++;
-    lignes.push({ i, n, accord, lim, rang: accord * 0.7 + Math.min(1, Math.log10(Math.abs(n)) / 4) * 0.3 - (n < 0 ? 0.1 : 0) - (lim.length ? 0.15 : 0) });     // en 2050, les espèces solides d'abord
+    lignes.push({ i, n, accord, lim, regle: reglees.size > 0, rang: accord * 0.7 + Math.min(1, Math.log10(Math.abs(n)) / 4) * 0.3 - (n < 0 ? 0.1 : 0) - (lim.length ? 0.15 : 0) });     // en 2050, les espèces solides d'abord
   }
   lignes.sort((a, b) => b.rang - a.rang);
   const nVL = lignes.filter(l => vivaiLocaux(l.i).length).length, nAna = lignes.filter(l => l.n < 0).length;
@@ -636,7 +636,7 @@ $('#cartes').addEventListener('click', e => {
   e.target.textContent = T('✓ ajoutée à la palette', '✓ aggiunta alla palette');
 });
 
-function ligneHTML({ i, n, accord, lim = [] }) {
+function ligneHTML({ i, n, accord, lim = [], regle }) {
   const s = D.specie[i], loc = vivaiLocaux(i), tous = tousIci(i);
   const st = s[3], sti = statutIt(i), end = regItSite != null && D.it[i]?.[2] ? `<span class="badge end" title="${T('endémique d\'Italie', 'endemica d\'Italia')}">${T('endémique', 'endemica')}</span>` : '';
   const inv = `<span class="badge inv">${T('envahissante', 'invasiva')}</span>`;
@@ -668,7 +668,7 @@ function ligneHTML({ i, n, accord, lim = [] }) {
       ${port ? `<div class="port">${port}</div>` : ''}
       <div class="jauges">${jauges}</div>
       <div class="meta">${n > 0 ? T(`${n} observation${n > 1 ? 's' : ''} dans la zone`, `${n} ${n > 1 ? 'osservazioni' : 'osservazione'} nella zona`) : T(`${-n} observation${n < -1 ? 's' : ''} dans les sites analogues`, `${-n} ${n < -1 ? 'osservazioni' : 'osservazione'} nei siti analoghi`)} · ${lienFiche(s)}${lienRHS(s)}</div>
-    </div><div><div class="score">${Math.round(accord * 100)} %</div>
+    </div><div><div class="score" title="${regle ? T('Accord avec les conditions réglées (lumière, humidité, pH, fertilité) : 100 % = valeurs identiques, 0 % = à la limite de la tolérance', 'Accordo con le condizioni impostate (luce, umidità, pH, fertilità): 100 % = valori identici, 0 % = al limite della tolleranza') : T('Aucune condition réglée : réglez les curseurs pour comparer les espèces au site', 'Nessuna condizione impostata: sposta i cursori per confrontare le specie con il sito')}">${Math.round(accord * 100)} %</div>
       <button class="ajout" data-ajout="${i}">${dansPalette(s[0]) ? '✓' : '+ palette'}</button>
       <button class="retire" data-masque="${i}" title="${T('Retirer de la liste', 'Togli dalla lista')}" aria-label="${T('Retirer', 'Togli')} ${nomCommun(i, s).replace(/"/g, '')} ${T('de la liste', 'dalla lista')}">${T('× retirer', '× togli')}</button></div></div></li>`;
 }

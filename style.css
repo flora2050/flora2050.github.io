@@ -54,7 +54,7 @@ input[type=search] { margin-top: .6rem; }
 .jauge { font-size: .68rem; color: var(--doux); width: 3.4rem; }
 .jauge i { display: block; height: 5px; background: #eee; border-radius: 3px; position: relative; margin-top: 1px; }
 .jauge i b { position: absolute; top: -2px; width: 3px; height: 9px; background: var(--vert); border-radius: 1px; }
-.score { font-size: .8rem; color: var(--vert); text-align: right; white-space: nowrap; }
+.score { cursor: help; font-size: .8rem; color: var(--vert); text-align: right; white-space: nowrap; }
 button { font: inherit; border: 1px solid var(--vert); background: #fff; color: var(--vert); border-radius: 6px; padding: .2rem .6rem; cursor: pointer; }
 button:hover { background: var(--vert-clair); }
 button:disabled { opacity: .4; cursor: default; }
