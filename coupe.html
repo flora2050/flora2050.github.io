@@ -22,6 +22,10 @@
   .choix button { font: inherit; font-size: .85rem; padding: .2rem .55rem; border: 1px solid var(--trait); border-radius: 99px; background: var(--carte); cursor: pointer; }
   .choix button[aria-pressed=true] { background: var(--vert); color: #fff; border-color: var(--vert); }
   #coupe { width: 100%; height: auto; max-height: 62vh; display: block; background: linear-gradient(#eef3f6, #f9faf7); border-radius: 8px; }
+  .sintesi { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .4rem 1rem; padding: .7rem .9rem; background: #fff; border-left: 4px solid var(--vert); border-radius: 6px; }
+  .sintesi > div { display: flex; flex-direction: column; line-height: 1.3; }
+  .sintesi b { font-size: 1.15rem; } .sintesi > div > span:last-child { font-size: .85rem; }
+  .sintesi .alerte { grid-column: 1 / -1; margin: .2rem 0 0; }
   .resultats { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .8rem; margin-top: .8rem; }
   .bloc { background: var(--carte); border: 1px solid var(--trait); border-radius: 8px; padding: .7rem .9rem; font-size: .92rem; line-height: 1.45; }
   .bloc h3 { margin: 0 0 .35rem; font-size: .95rem; color: var(--vert); }
@@ -204,7 +208,7 @@ function dessine(p, hw, s, d, cotes) {
 }
 
 function vent(p, hw, fs, sw) {
-  const bleu = '#2f6f9a', w = sw * 2, top = -Math.max(p.HG, p.HD) - fs * 1.6, freine = p.xs.length && occupation(p) > 0.04;
+  const bleu = '#2f6f9a', w = sw * 2, top = -Math.max(p.HG, p.HD) - fs * 1.6, freine = p.xs.length && freinTourb(p);
   if (p.vent === 'para') {          // canalisation : l'air file dans l'axe, plus vite au centre
     let g = '';
     for (let i = 1; i < 5; i++) for (let j = 1; j < 4; j++) {
@@ -245,6 +249,7 @@ function tourb(cx, cy, rx, ry, c, w, faible, inverse) {
   return `<path d="M${a[0]},${a[1]} A${rx},${ry} 0 0 ${sweep} ${b[0]},${b[1]} A${rx},${ry} 0 0 ${sweep} ${a[0] + 0.01},${a[1] + (inverse ? -0.3 : 0.3)}" fill="none" stroke="${c}" stroke-width="${w}" ${faible ? `stroke-dasharray="${w * 3} ${w * 2}" opacity=".6"` : ''} marker-end="url(#fl)"/>`;
 }
 const occupation = p => p.xs.length * Math.PI * p.r * p.rv / (p.W * p.H);      // part de la coupe occupée par les houppiers
+const freinTourb = p => occupation(p) * (1 - p.poro) / 0.75 > 0.04;            // feuillage dense : freine plus, léger : moins (réf. « moyen »)
 
 // ---------- résultats
 function textes(p, hw, s, d, cotes) {
@@ -261,7 +266,7 @@ function textes(p, hw, s, d, cotes) {
   }
   if (p.xs.length === 2 && 2 * p.r > p.xs[1] - p.xs[0]) alertes.push(T('les deux rangs se touchent : voûte continue au-dessus de la chaussée', 'i due filari si toccano: volta continua sopra la carreggiata'));
   const bloc = (t, c) => `<div class="bloc"><h3>${t}</h3>${c}</div>`;
-  let html = bloc(T('Proportions', 'Proporzioni'), `<div class="gros">H/W = ${fmt(hw, 2)}</div>${p.HG !== p.HD ? `<p class="note">${T('hauteur moyenne des deux façades', 'altezza media delle due facciate')}, ${fmt(p.H, 1)} m</p>` : ''}<p>${hw < 0.3 ? T('Rue large, ouverte', 'Strada larga, aperta') : hw < 0.65 ? T('Rue moyennement ouverte', 'Strada mediamente aperta') : hw < 2 ? T('Rue-canyon', 'Strada-canyon') : T('Rue très encaissée', 'Strada molto incassata')}. ${T('Facteur de vue du ciel au centre', 'Fattore di vista del cielo al centro')} : <b>${fmt(svf * 100)} %</b>${p.xs.length ? T(', moins sous les houppiers', ', meno sotto le chiome') : ''}.</p>${[...new Set(alertes)].map(a => `<p class="alerte">⚠ ${a}.</p>`).join('')}`);
+  let html = bloc(T('Proportions', 'Proporzioni'), `<div class="gros">H/W = ${fmt(hw, 2)}</div>${p.HG !== p.HD ? `<p class="note">${T('hauteur moyenne des deux façades', 'altezza media delle due facciate')}, ${fmt(p.H, 1)} m</p>` : ''}<p>${hw < 0.3 ? T('Rue large, ouverte', 'Strada larga, aperta') : hw < 0.65 ? T('Rue moyennement ouverte', 'Strada mediamente aperta') : hw < 2 ? T('Rue-canyon', 'Strada-canyon') : T('Rue très encaissée', 'Strada molto incassata')}. ${T('Facteur de vue du ciel au centre', 'Fattore di vista del cielo al centro')} : <b>${fmt(svf * 100)} %</b>${p.xs.length ? T(', moins sous les houppiers', ', meno sotto le chiome') : ''}.</p>`);
 
   let v = p.vent === 'para'
     ? T(`<p><b>Canalisation.</b> Le vent parallèle file dans la rue et accélère quand elle se resserre ; la rue se ventile bien. ${p.xs.length ? 'Les rangs d’arbres freinent le vent au niveau du piéton : utile en hiver, plus discutable pour l’évacuation de la pollution.' : ''}</p>`,
@@ -273,7 +278,7 @@ function textes(p, hw, s, d, cotes) {
   if (p.vent === 'perp' && p.HG > p.HD * 1.2) v += T(`<p><b>Rue « à gradin descendant »</b> : la rue est dans le sillage du bâtiment d'où vient le vent (façade ${cotes[0]}), plus haut. Le vent au sol est faible et l'air se renouvelle mal ; c'est la situation la moins favorable pour la pollution, à éviter de densifier par des houppiers serrés.</p>`,
     `<p><b>Strada «a gradino discendente»</b>: la strada è nella scia dell'edificio da cui viene il vento (facciata ${cotes[0]}), più alto. Il vento al suolo è debole e l'aria si rinnova male; è la situazione meno favorevole per l'inquinamento, da non infittire con chiome serrate.</p>`);
   if (p.xs.length && p.vent === 'perp') v += `<p>${T('Les houppiers occupent', 'Le chiome occupano il')} <b>${fmt(occ * 100)} %</b> ${T('de la coupe.', 'della sezione.')} ${hw >= 0.65
-    ? (occ > 0.04 ? T('Ils freinent le tourbillon : dans une rue-canyon, des arbres denses font monter la concentration de polluants côté façade sous le vent (points bruns) et la baissent un peu côté façade au vent (Gromke et Ruck, 2007). Préférer des couronnes légères, espacées, qui ne touchent ni les façades ni la couronne voisine.', 'Frenano il vortice: in una strada-canyon, alberi densi fanno salire la concentrazione di inquinanti sul lato della facciata sottovento (punti marroni) e la abbassano un po’ sul lato sopravvento (Gromke e Ruck, 2007). Preferire chiome leggere, distanziate, che non tocchino né le facciate né la chioma vicina.') : T('Leur effet sur le tourbillon reste faible.', 'Il loro effetto sul vortice resta debole.'))
+    ? (freinTourb(p) ? T('Ils freinent le tourbillon : dans une rue-canyon, des arbres denses font monter la concentration de polluants côté façade sous le vent (points bruns) et la baissent un peu côté façade au vent (Gromke et Ruck, 2007). Préférer des couronnes légères, espacées, qui ne touchent ni les façades ni la couronne voisine.', 'Frenano il vortice: in una strada-canyon, alberi densi fanno salire la concentrazione di inquinanti sul lato della facciata sottovento (punti marroni) e la abbassano un po’ sul lato sopravvento (Gromke e Ruck, 2007). Preferire chiome leggere, distanziate, che non tocchino né le facciate né la chioma vicina.') : T('Leur effet sur le tourbillon reste faible.', 'Il loro effetto sul vortice resta debole.'))
     : T('Dans une rue ouverte, ils coupent le vent sans enfermer l’air : peu de risque d’accumulation de polluants.', 'In una strada aperta tagliano il vento senza chiudere l’aria: poco rischio di accumulo di inquinanti.')}</p>`;
   html += bloc(T('Vent', 'Vento'), v);
 
@@ -299,7 +304,20 @@ function textes(p, hw, s, d, cotes) {
     + courbeTmrt(p) + `<p class="note">${T('Elle résume le rayonnement reçu par le corps (soleil direct, sol, façades, ciel) et pèse autant que la température de l\'air dans le confort d\'été. Au soleil d\'un après-midi de juin, elle dépasse souvent 55 °C ; à l\'ombre d\'un houppier dense, elle reste proche de l\'air (Lindberg et al., 2008 ; Konarska et al., 2014).', 'Riassume la radiazione ricevuta dal corpo (sole diretto, suolo, facciate, cielo) e pesa quanto la temperatura dell\'aria nel comfort estivo. Al sole di un pomeriggio di giugno supera spesso i 55 °C; all\'ombra di una chioma densa resta vicina all\'aria (Lindberg et al., 2008; Konarska et al., 2014).')}</p>`);
 
   html += bloc(T('Ombre au fil du jour', 'Ombra durante il giorno'), courbe(p) + `<p class="note">${T('Part de la largeur de rue à l’ombre, de l’aube au crépuscule : gris, bâtiments ; vert, arbres.', 'Quota della larghezza della strada in ombra, dall’alba al tramonto: grigio, edifici; verde, alberi.')}</p>`);
-  $('res').innerHTML = html;
+  // synthèse : l'essentiel, juste sous le dessin
+  const perp = p.vent === 'perp', canyon = perp && hw >= 0.65, fr = canyon && p.xs.length && freinTourb(p);
+  const air = !perp || hw < 0.65 ? T('bonne', 'buono') : hw < 2 ? T('faible', 'scarso') : T('très faible', 'molto scarso');
+  const pol = !canyon ? T('peu d’accumulation de polluants', 'poco accumulo di inquinanti')
+    : fr ? T(`polluants piégés côté ${cotes[0]} : houppiers trop denses`, `inquinanti intrappolati sul lato ${cotes[0]}: chiome troppo dense`)
+    : T(`polluants poussés vers la façade ${cotes[0]}`, `inquinanti spinti verso la facciata ${cotes[0]}`);
+  const cel = (t, g, n) => `<div><span class="note">${t}</span><b>${g}</b><span>${n}</span></div>`;
+  const synth = `<div class="sintesi">`
+    + cel(T('Rue', 'Strada'), `H/W ${fmt(hw, 2)}`, hw < 0.3 ? T('large, ouverte', 'larga, aperta') : hw < 0.65 ? T('moyennement ouverte', 'mediamente aperta') : hw < 2 ? T('rue-canyon', 'strada-canyon') : T('très encaissée', 'molto incassata'))
+    + cel(T('Air', 'Aria'), T(`renouvellement ${air}`, `ricambio ${air}`), pol)
+    + cel(T('Ombre', 'Ombra') + ` ${$('o-h').textContent}`, po ? `${fmt((po[0] + po[1]) * 100)} %` : T('nuit', 'notte'), T(`soleil direct : ${cotes[0]} ${fmt(hs[0], 1)} h, ${cotes[1]} ${fmt(hs[1], 1)} h`, `sole diretto: ${cotes[0]} ${fmt(hs[0], 1)} h, ${cotes[1]} ${fmt(hs[1], 1)} h`))
+    + cel(T('Chaleur ressentie', 'Calore percepito'), tm.map(v => `${fmt(v)} °C`).join(' / '), T(`trottoirs ${cotes[0]} / ${cotes[1]}, air ${p.Ta} °C`, `marciapiedi ${cotes[0]} / ${cotes[1]}, aria ${p.Ta} °C`))
+    + [...new Set(alertes)].map(a => `<p class="alerte">⚠ ${a}.</p>`).join('') + `</div>`;
+  $('res').innerHTML = synth + html;
 }
 
 // facteur de vue du ciel au sol en x, rue longue : (cos β1 + cos β2) / 2, βi = angle du haut de chaque façade
