@@ -189,8 +189,8 @@ function dessine(p, hw, s, d, cotes) {
   g += `<rect x="${p.W}" y="${-p.HD}" width="${M}" height="${p.HD}" fill="#d8d2c4" stroke="#9c9586" stroke-width="${sw}"/>`;
   for (let z = 3; z < p.HG - 0.5; z += 3) g += `<line x1="${-M}" x2="0" y1="${-z}" y2="${-z}" stroke="#bdb6a6" stroke-width="${sw / 2}"/>`;
   for (let z = 3; z < p.HD - 0.5; z += 3) g += `<line x1="${p.W}" x2="${p.W + M}" y1="${-z}" y2="${-z}" stroke="#bdb6a6" stroke-width="${sw / 2}"/>`;
-  // ombre au sol (bande sous la chaussée)
-  if (s.e > 0) { const N = 80; for (let i = 0; i < N; i++) { const x = i * p.W / N, o = ombre(p, d, x + p.W / N / 2); if (o > 0.02) g += `<rect x="${x}" y="${fs * 0.6}" width="${p.W / N + 0.01}" height="${fs * 0.5}" fill="#2f3a2b" opacity="${o * 0.75}"/>`; } }
+  // ombre au sol (bande posée sur la chaussée et les trottoirs)
+  if (s.e > 0) { const N = 80; for (let i = 0; i < N; i++) { const x = i * p.W / N, o = ombre(p, d, x + p.W / N / 2); if (o > 0.02) g += `<rect x="${x}" y="${-fs * 0.35}" width="${p.W / N + 0.01}" height="${fs * 0.35}" fill="#2f3a2b" opacity="${o * 0.75}"/>`; } }
   // arbres
   for (const xc of p.xs) {
     g += `<rect x="${xc - 0.2}" y="${-p.F}" width="0.4" height="${p.F}" fill="#6b5338"/>`;
@@ -224,7 +224,7 @@ function legende(p, hw, s) {
   if (p.xs.length) l.push(it(`<ellipse cx="13" cy="7" rx="9" ry="6" fill="#3d6b35" opacity=".7"/>`, T('houppier (plus clair = feuillage plus léger)', 'chioma (più chiara = fogliame più leggero)')));
   if (s.e > 0) {
     l.push(it('<polygon points="2,13 2,1 24,13" fill="#5a6470" opacity=".25"/>', T('ombre portée des bâtiments', 'ombra proiettata dagli edifici')));
-    l.push(it('<rect x="0" y="3" width="8" height="8" fill="#2f3a2b" opacity=".7"/><rect x="9" y="3" width="8" height="8" fill="#2f3a2b" opacity=".3"/><rect x="18" y="3" width="8" height="8" fill="#8b8f86"/>', T('bande sous le sol : ombre (foncé) ou soleil', 'fascia sotto il suolo: ombra (scuro) o sole')));
+    l.push(it('<rect x="0" y="3" width="8" height="8" fill="#2f3a2b" opacity=".7"/><rect x="9" y="3" width="8" height="8" fill="#2f3a2b" opacity=".3"/>', T('bande au sol : ombre (plus foncé = plus dense)', 'fascia al suolo: ombra (più scura = più densa)')));
   }
   $('legende').innerHTML = l.join('');
 }
