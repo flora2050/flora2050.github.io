@@ -2,7 +2,7 @@
 // pour les zones déjà consultées.
 // À CHAQUE PUBLICATION DE NOUVELLES DONNÉES, changer VERSION : les téléphones
 // effacent alors les anciennes données et rechargent les nouvelles.
-const VERSION = '2026-12-21-bande-soleil';
+const VERSION = '2026-12-21-air-feuillage';
 const COQUILLE = `coquille-${VERSION}`;   // page, script, style, icônes, Leaflet
 const DONNEES = `donnees-${VERSION}`;     // dati/ : base, zones, distributions
 const TUILES = 'tuiles';                  // fonds de carte OpenStreetMap déjà vus
