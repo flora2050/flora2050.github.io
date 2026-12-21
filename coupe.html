@@ -61,11 +61,13 @@
     <p class="note" id="espece" hidden></p>
     <div class="ctl"><span data-it="Impianto">Plantation</span><div class="choix" id="rangs" data-v="2">
       <button data-v="0" data-it="nessuno">aucun</button><button data-v="1" data-it="un marciapiede">un trottoir</button><button data-v="2" data-it="due marciapiedi">deux trottoirs</button><button data-v="3" data-it="spartitraffico centrale">terre-plein central</button></div></div>
+    <div class="ctl"><span data-it="Forma della chioma">Forme du houppier</span><div class="choix" id="forme" data-v="o">
+      <button data-v="o" data-it="ovale">ovale</button><button data-v="c" data-it="colonnare">colonnaire</button><button data-v="k" data-it="conica">conique</button><button data-v="p" data-it="a ombrello">en parasol</button></div><p class="note" id="forme-ex"></p></div>
     <div class="ctl"><span data-it="Dimensione adulta">Taille adulte</span><div class="choix" id="taille" data-v="m">
       <button data-v="p" data-it="piccolo">petit</button><button data-v="m" data-it="medio">moyen</button><button data-v="g" data-it="grande">grand</button></div></div>
     <div class="ctl"><div class="titre"><span data-it="Altezza totale">Hauteur totale</span><output id="o-A"></output></div><input type="range" id="A" min="3" max="35" step="0.5" value="12"></div>
     <div class="ctl"><div class="titre"><span data-it="Diametro della chioma">Diamètre du houppier</span><output id="o-D"></output></div><input type="range" id="D" min="2" max="20" step="0.5" value="7"></div>
-    <div class="ctl"><div class="titre"><span data-it="Altezza del fusto sotto chioma">Hauteur du tronc sous couronne</span><output id="o-F"></output></div><input type="range" id="F" min="1.5" max="10" step="0.5" value="4"></div>
+    <div class="ctl"><div class="titre"><span data-it="Altezza del fusto sotto chioma">Hauteur du tronc sous couronne</span><output id="o-F"></output></div><input type="range" id="F" min="1.5" max="20" step="0.5" value="4"></div>
     <div class="ctl"><span data-it="Fogliame">Feuillage</span><div class="choix" id="feuil" data-v="0.25">
       <button data-v="0.1" data-it="denso">dense</button><button data-v="0.25" data-it="medio">moyen</button><button data-v="0.45" data-it="leggero">léger</button></div></div>
 
@@ -105,6 +107,24 @@ const VILLES = T([['Lille', 50.63], ['Metz', 49.12], ['Paris', 48.86], ['Strasbo
   [['Bolzano', 46.5], ['Milano', 45.46], ['Torino', 45.07], ['Venezia', 45.44], ['Bologna', 44.49], ['Genova', 44.41], ['Firenze', 43.77], ['Roma', 41.9], ['Napoli', 40.85], ['Bari', 41.12],
    ['Cagliari', 39.22], ['Palermo', 38.12], ['Catania', 37.5], ['Lille', 50.63], ['Paris', 48.86], ['Lyon', 45.76], ['Marseille', 43.3]]);
 const TAILLES = { p: [7, 4.5, 2.5], m: [12, 7, 4], g: [22, 12, 6] };     // hauteur, diamètre du houppier, tronc (m)
+// formes de houppier : proportions proposées (diamètre et tronc, en part de la hauteur), exemples, contour convexe dans le carré [-1, 1]
+const arc = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+const FORMES = {
+  o: { d: 0.6, f: 0.3, ex: T('tilleul, érable, frêne', 'tiglio, acero, frassino'), pts: arc(64, i => { const a = i * Math.PI / 32; return [Math.cos(a) * (1 - 0.15 * Math.sin(a)) / 1.011, Math.sin(a)]; }) },
+  c: { d: 0.22, f: 0.18, ex: T('cyprès, peuplier d’Italie, charme fastigié', 'cipresso, pioppo cipressino, carpino fastigiato'),
+    pts: [[0.5, -1], [0.85, -0.8], [1, -0.4], [0.93, 0.05], [0.7, 0.5], [0.4, 0.82], [0.08, 1], [-0.08, 1], [-0.4, 0.82], [-0.7, 0.5], [-0.93, 0.05], [-1, -0.4], [-0.85, -0.8], [-0.5, -1]] },
+  k: { d: 0.45, f: 0.2, ex: T('métaséquoia, cyprès chauve, sapin', 'metasequoia, cipresso calvo, abete'), pts: [[-0.85, -1], [0.85, -1], [1, -0.85], [0.08, 1], [-0.08, 1], [-1, -0.85]] },
+  p: { d: 0.85, f: 0.6, ex: T('pin parasol, albizia', 'pino domestico, albizia'), pts: [...arc(33, i => [Math.cos(i * Math.PI / 32), -0.5 + 1.5 * Math.sin(i * Math.PI / 32)]), [-0.6, -1], [0.6, -1]] },
+};
+const aireForme = pts => Math.abs(pts.reduce((a, [x, z], i) => { const [u, v] = pts[(i + 1) % pts.length]; return a + x * v - u * z; }, 0)) / 2;
+Object.values(FORMES).forEach(f => { f.aire = aireForme(f.pts); });
+const demi = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(v * 2) / 2));
+function proportions() {          // diamètre et tronc selon la forme, pour la hauteur choisie
+  const k = $('forme').dataset.v, t = TAILLES[$('taille').dataset.v], A = t ? t[0] : +$('A').value, f = FORMES[k];
+  $('A').value = A; $('D').value = k === 'o' && t ? t[1] : demi(A * f.d, 2, 20); $('F').value = k === 'o' && t ? t[2] : demi(A * f.f, 2, 20);
+}
+const formeEspece = n => /^(Pinus (pinea|halepensis)|Albizia)/.test(n) ? 'p' : /^Cupressus sempervirens/.test(n) ? 'c'
+  : /^(Abies|Picea|Pseudotsuga|Larix|Sequoia|Sequoiadendron|Metasequoia|Taxodium)\b/.test(n) ? 'k' : 'o';
 const TA_JOUR = { '23.44': 30, '0': 18, '-23.44': 6 };                    // température de l'air proposée : après-midi chaud de juin, équinoxe, décembre
 const rad = Math.PI / 180, fmt = (x, n = 0) => x.toLocaleString(T('fr-FR', 'it-IT'), { maximumFractionDigits: n, minimumFractionDigits: n });
 $('lat').innerHTML = VILLES.map(([v, l]) => `<option value="${l}"${v === T('Paris', 'Milano') ? ' selected' : ''}>${v}</option>`).join('');
@@ -113,7 +133,8 @@ $('lat').innerHTML = VILLES.map(([v, l]) => `<option value="${l}"${v === T('Pari
 document.querySelectorAll('.choix').forEach(g => {
   const maj = () => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === g.dataset.v));
   g.onclick = e => { const b = e.target.closest('button'); if (!b) return; g.dataset.v = b.dataset.v;
-    if (g.id === 'taille') { const [a, d, f] = TAILLES[b.dataset.v]; $('A').value = a; $('D').value = d; $('F').value = f; $('espece').hidden = true; }
+    if (g.id === 'taille') { proportions(); $('espece').hidden = true; }
+    if (g.id === 'forme') proportions();
     if (g.id === 'jourch') $('Ta').value = TA_JOUR[b.dataset.v];
     maj(); calcule(); };
   maj();
@@ -138,15 +159,18 @@ function params() {
   const r = +$('D').value / 2, rv = (A - F) / 2, rangs = +$('rangs').dataset.v;
   const x0 = Math.max(1.2, T - 1), xs = rangs === 0 ? [] : rangs === 1 ? [x0] : rangs === 2 ? [x0, W - x0] : [W / 2];
   const HG = +$('H').value, HD = +$('H2').value;
-  return { W, HG, HD, H: (HG + HD) / 2, T, A, F, r, rv, zc: F + rv, xs, Ta: +$('Ta').value, poro: +$('feuil').dataset.v, theta: +$('orient').dataset.v,
+  const forme = FORMES[$('forme').dataset.v];
+  return { forme, contour: forme.pts.map(([x, z]) => [x * r, F + rv + z * rv]), W, HG, HD, H: (HG + HD) / 2, T, A, F, r, rv, zc: F + rv, xs, Ta: +$('Ta').value, poro: +$('feuil').dataset.v, theta: +$('orient').dataset.v,
     lat: +$('lat').value, decl: +$('jourch').dataset.v, h: +$('h').value, vent: $('vent').dataset.v };
 }
 
 // ombre au sol en un point x : 0 soleil, 1 ombre portée d'un bâtiment, entre les deux sous un houppier
 function ombre(p, d, x) {
   if ((d > 0 && x < p.HG * d) || (d < 0 && x > p.W + p.HD * d)) return 1;
-  let t = 1;
-  for (const xc of p.xs) { const c = xc + p.zc * d, l = Math.hypot(p.r, p.rv * d); if (Math.abs(x - c) <= l) t *= p.poro; }
+  if (!p.xs.length) return 0;
+  let t = 1, lo = Infinity, hi = -Infinity;          // ombre d'un contour convexe : l'intervalle entre ses points projetés
+  for (const [u, z] of p.contour) { const v = u + z * d; if (v < lo) lo = v; if (v > hi) hi = v; }
+  for (const xc of p.xs) if (x - xc >= lo && x - xc <= hi) t *= p.poro;
   return 1 - t;
 }
 function partOmbre(p, s) {                  // moyenne sur la largeur de la rue : [bâtiments, arbres]
@@ -160,6 +184,7 @@ function partOmbre(p, s) {                  // moyenne sur la largeur de la rue 
 }
 
 function calcule() {
+  $('forme-ex').textContent = T('ex. ', 'es. ') + FORMES[$('forme').dataset.v].ex;
   const p = params();
   for (const [id, v] of [['W', `${p.W} m`], ['H', `${p.HG} m`], ['H2', `${p.HD} m`], ['Ta', `${p.Ta} °C`], ['T', `${p.T} m`], ['A', `${p.A} m`], ['D', `${2 * p.r} m`], ['F', `${p.F} m`],
     ['lat', `${fmt(p.lat, 1)}° N`], ['h', `${Math.floor(p.h)} h ${String(Math.round((p.h % 1) * 60)).padStart(2, '0')}`]]) $('o-' + id).textContent = v;
@@ -193,8 +218,7 @@ function dessine(p, hw, s, d, cotes) {
   if (s.e > 0) { const N = 80; g += `<rect x="0" y="${fs * 0.8}" width="${p.W}" height="${fs * 0.42}" fill="#f7d774"/>`; for (let i = 0; i < N; i++) { const x = i * p.W / N, o = ombre(p, d, x + p.W / N / 2); if (o > 0.02) g += `<rect x="${x}" y="${fs * 0.8}" width="${p.W / N}" height="${fs * 0.42}" fill="#34386e" opacity="${o * 0.9}" shape-rendering="crispEdges"/>`; } }
   // arbres
   for (const xc of p.xs) {
-    g += `<rect x="${xc - 0.2}" y="${-p.F}" width="0.4" height="${p.F}" fill="#6b5338"/>`;
-    g += `<ellipse cx="${xc}" cy="${-p.zc}" rx="${p.r}" ry="${p.rv}" fill="#3d6b35" opacity="${0.95 - p.poro}" stroke="#2c5226" stroke-width="${sw}"/>`;
+    g += dessineArbre(p, xc, sw);
   }
   // vent
   g += vent(p, hw, fs, sw);
@@ -211,6 +235,40 @@ function dessine(p, hw, s, d, cotes) {
   svg.innerHTML = `<defs><marker id="fl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6f9a"/></marker></defs>` + g;
 }
 
+// arbre dessiné d'après nature ; les calculs (ombre, air) gardent le contour convexe p.contour, que le dessin suit de près
+function dessineArbre(p, xc, sw) {
+  const k = $('forme').dataset.v, al = n => { const v = Math.sin(n * 12.9898 + xc) * 43758.5453; return v - Math.floor(v); };      // pseudo-hasard stable
+  const X = u => (xc + u * p.r).toFixed(2), Y = v => (-(p.zc + v * p.rv)).toFixed(2), e = Math.max(0.14, p.A * 0.013), bois = '#6b5338';
+  const cime = { o: 0.45, c: 0.8, k: 0.95, p: -0.35 }[k];
+  // tronc aminci, puis charpentières
+  let g = `<path d="M${xc - e * 1.5},0 Q${xc - e},${-p.F * 0.25} ${xc - e * 0.8},${-p.F} L${xc - e * 0.2},${Y(cime)} L${xc + e * 0.2},${Y(cime)} L${xc + e * 0.8},${-p.F} Q${xc + e},${-p.F * 0.25} ${xc + e * 1.5},0 Z" fill="${bois}"/>`;
+  const br = { o: [[-0.95, -0.6, 0.05], [-0.8, 0.6, 0.15], [-0.45, -0.55, 0.5], [-0.3, 0.5, 0.6], [0.1, -0.25, 0.75], [0.2, 0.25, 0.78]],
+    c: [[-0.7, -0.5, -0.1], [-0.6, 0.5, 0], [-0.2, -0.4, 0.4], [-0.1, 0.4, 0.45]], k: [],
+    p: [[-1.1, -0.75, -0.3], [-1.1, 0.75, -0.3], [-0.9, -0.4, 0.25], [-0.9, 0.4, 0.25], [-0.6, 0.02, 0.5]] }[k];
+  for (const [v0, u, v] of br) g += `<path d="M${xc},${Y(v0)} Q${X(u * 0.35)},${Y(v0 + (v - v0) * 0.35)} ${X(u)},${Y(v)}" fill="none" stroke="${bois}" stroke-width="${(e * 0.6).toFixed(2)}" stroke-linecap="round"/>`;
+  let d = '';
+  if (k === 'k') {                 // conifère : étages de branches légèrement retombantes
+    const n = Math.max(6, Math.min(12, Math.round(p.rv * 1.6))), cote = [];
+    for (let i = 0; i < n; i++) { const v = -0.9 + 1.9 * i / n, l = 1 - 0.93 * i / n; cote.push([l, v, l * 0.62, v + 1.3 / n]); }
+    const bord = (sg, h) => cote.map(([l, v, m, w], i) => { const c = l * (0.9 + 0.1 * al(i + h)); return [[sg * c, v - 0.03], [sg * m, w]]; }).flat();
+    const pts = [...bord(1, 1), [0, 1], ...bord(-1, 40).reverse()];
+    d = pts.map(([u, v], i) => `${i ? 'L' : 'M'}${X(u)},${Y(v)}`).join(' ') + 'Z';
+  } else {                         // feuillus, cyprès, pin parasol : bord en touffes de feuillage
+    const c = p.forme.pts.map(([u, v]) => [u * p.r * 0.93, v * p.rv * 0.95]), t = { o: 0.22, c: 0.3, p: 0.2 }[k] * Math.sqrt(p.r * p.rv), pts = [];
+    let reste = 0, n = 0;
+    c.forEach(([x, z], i) => { const [x2, z2] = c[(i + 1) % c.length], L = Math.hypot(x2 - x, z2 - z); let a = reste;
+      while (a < L) { pts.push([x + (x2 - x) * a / L, z + (z2 - z) * a / L]); a += t * (0.75 + 0.6 * al(++n)); } reste = a - L; });
+    d = pts.map(([x, z], i) => { const [u, v] = pts[(i + 1) % pts.length], R = (Math.hypot(u - x, v - z) * 0.56).toFixed(2);
+      return `${i ? '' : `M${(xc + x).toFixed(2)},${(-p.zc - z).toFixed(2)}`} A${R},${R} 0 0 0 ${(xc + u).toFixed(2)},${(-p.zc - v).toFixed(2)}`; }).join('') + 'Z';
+  }
+  g += `<path class="houppier" d="${d}" fill="#3d6b35" opacity="${0.95 - p.poro}" stroke="#2c5226" stroke-width="${sw}" stroke-linejoin="round"/>`;
+  // touffes éclairées et ombrées, pour le volume
+  if (k !== 'k') for (let i = 0; i < 12; i++) {
+    const a = al(i + 90) * 2 * Math.PI, m = 0.2 + 0.42 * al(i + 120), u = Math.cos(a) * m, v = Math.sin(a) * m + (k === 'p' ? 0.05 : 0), R = (0.13 + 0.07 * al(i + 150)) * Math.sqrt(p.r * p.rv) * (k === 'c' ? 0.7 : 1);
+    g += `<path d="M${(xc + u * p.r - R).toFixed(2)},${Y(v)} a${R.toFixed(2)},${(R * 0.8).toFixed(2)} 0 0 1 ${(2 * R).toFixed(2)},0" fill="none" stroke="${v > 0 ? '#86ad72' : '#28491f'}" stroke-width="${(sw * 1.2).toFixed(2)}" stroke-linecap="round" opacity=".55"/>`;
+  }
+  return g;
+}
 function legende(p, hw, s) {
   const b = '#2f6f9a', ic = c => `<svg viewBox="0 0 26 14" aria-hidden="true">${c}</svg>`, it = (c, t) => `<span>${ic(c)}${t}</span>`;
   const fr = p.vent === 'perp' && p.xs.length && freinTourb(p) && hw >= 0.3, l = [];
@@ -221,7 +279,7 @@ function legende(p, hw, s) {
     if (fr) l.push(it(`<ellipse cx="13" cy="7" rx="10" ry="5" fill="none" stroke="${b}" stroke-width="1.6" stroke-dasharray="4 3" opacity=".6"/>`, T('tourbillon freiné par les houppiers', 'vortice frenato dalle chiome')));
     if (fr && hw >= 0.65) l.push(it('<circle cx="7" cy="9" r="2" fill="#8a4b12"/><circle cx="13" cy="5" r="2" fill="#8a4b12" opacity=".7"/><circle cx="19" cy="10" r="2" fill="#8a4b12" opacity=".4"/>', T('polluants du trafic (plus foncé = plus concentré)', 'inquinanti del traffico (più scuro = più concentrato)')));
   } else l.push(it(`<circle cx="13" cy="7" r="5" fill="none" stroke="${b}" stroke-width="1.4"/><circle cx="13" cy="7" r="1.7" fill="${b}"/>`, T('vent dans l’axe, vu de face (plus grand = plus rapide)', 'vento lungo l’asse, visto di fronte (più grande = più veloce)')));
-  if (p.xs.length) l.push(it(`<ellipse cx="13" cy="7" rx="9" ry="6" fill="#3d6b35" opacity=".7"/>`, T('houppier (plus clair = feuillage plus léger)', 'chioma (più chiara = fogliame più leggero)')));
+  if (p.xs.length) l.push(it(`<polygon points="${p.forme.pts.map(([u, z]) => `${13 + u * (p.forme === FORMES.c ? 3 : 8)},${7 - z * 6}`).join(' ')}" fill="#3d6b35" opacity=".7"/>`, T('houppier (plus clair = feuillage plus léger)', 'chioma (più chiara = fogliame più leggero)')));
   if (s.e > 0) {
     l.push(it('<polygon points="2,13 2,1 24,13" fill="#5a6470" opacity=".25"/>', T('volume d’air à l’ombre des bâtiments', 'volume d’aria all’ombra degli edifici')));
     const bande = o => `<rect x="1" y="3" width="24" height="8" fill="#f7d774"/><rect x="1" y="3" width="24" height="8" fill="#34386e" opacity="${o}"/>`;      // mêmes opacités que dans le dessin
@@ -272,7 +330,7 @@ function tourb(cx, cy, rx, ry, c, w, faible, inverse) {
   const sweep = inverse ? 0 : 1, a = [cx - rx, cy], b = [cx + rx, cy];
   return `<path d="M${a[0]},${a[1]} A${rx},${ry} 0 0 ${sweep} ${b[0]},${b[1]} A${rx},${ry} 0 0 ${sweep} ${a[0] + 0.01},${a[1] + (inverse ? -0.3 : 0.3)}" fill="none" stroke="${c}" stroke-width="${w}" ${faible ? `stroke-dasharray="${w * 3} ${w * 2}" opacity=".6"` : ''} marker-end="url(#fl)"/>`;
 }
-const occupation = p => p.xs.length * Math.PI * p.r * p.rv / (p.W * p.H);      // part de la coupe occupée par les houppiers
+const occupation = p => p.xs.length * p.forme.aire * p.r * p.rv / (p.W * p.H);      // part de la coupe occupée par les houppiers
 const occEff = p => occupation(p) * (1 - p.poro) / 0.75;      // pondérée par le feuillage (réf. « moyen »)
 const freinTourb = p => occEff(p) > 0.04;
 const niveauFrein = p => { const o = occEff(p); return o > 0.21 ? 2 : o > 0.15 ? 1 : 0; };      // seuils indicatifs, choisis pour l'outil (pas tirés d'une étude)
@@ -425,11 +483,11 @@ function courbe(p) {
 
 const qs = new URLSearchParams(location.search), hEsp = +qs.get('h');
 if (qs.get('espece') && hEsp > 0) {
-  const A = Math.min(35, Math.max(3, Math.round(hEsp * 2) / 2)), D = Math.min(20, Math.max(2, Math.round(A * 0.6 * 2) / 2)), F = Math.min(6, Math.max(2.5, Math.round(A * 0.3 * 2) / 2));
-  $('A').value = A; $('D').value = D; $('F').value = F;
-  $('taille').dataset.v = ''; $('taille').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', false));
+  $('A').value = demi(hEsp, 3, 35);
+  for (const [id, v] of [['taille', ''], ['forme', formeEspece(qs.get('espece'))]]) { $(id).dataset.v = v; $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }
+  proportions();
   const nom = qs.get('nom') || qs.get('espece');
-  $('espece').innerHTML = `<b>${nom.replace(/</g, '')}</b>${nom !== qs.get('espece') ? ` <i>${qs.get('espece').replace(/</g, '')}</i>` : ''} : ${T(`hauteur adulte de l'espèce ${fmt(hEsp, 1)} m${hEsp > 35 ? ' (ramenée à 35 m)' : ''}, souvent moins en rue ; houppier et tronc estimés, à ajuster.`, `altezza adulta della specie ${fmt(hEsp, 1)} m${hEsp > 35 ? ' (ridotta a 35 m)' : ''}, spesso meno in strada; chioma e fusto stimati, da regolare.`)}`;
+  $('espece').innerHTML = `<b>${nom.replace(/</g, '')}</b>${nom !== qs.get('espece') ? ` <i>${qs.get('espece').replace(/</g, '')}</i>` : ''} : ${T(`hauteur adulte de l'espèce ${fmt(hEsp, 1)} m${hEsp > 35 ? ' (ramenée à 35 m)' : ''}, souvent moins en rue ; forme, houppier et tronc estimés, à ajuster.`, `altezza adulta della specie ${fmt(hEsp, 1)} m${hEsp > 35 ? ' (ridotta a 35 m)' : ''}, spesso meno in strada; forma, chioma e fusto stimati, da regolare.`)}`;
   $('espece').hidden = false;
 }
 calcule();
