@@ -189,8 +189,8 @@ function dessine(p, hw, s, d, cotes) {
   g += `<rect x="${p.W}" y="${-p.HD}" width="${M}" height="${p.HD}" fill="#d8d2c4" stroke="#9c9586" stroke-width="${sw}"/>`;
   for (let z = 3; z < p.HG - 0.5; z += 3) g += `<line x1="${-M}" x2="0" y1="${-z}" y2="${-z}" stroke="#bdb6a6" stroke-width="${sw / 2}"/>`;
   for (let z = 3; z < p.HD - 0.5; z += 3) g += `<line x1="${p.W}" x2="${p.W + M}" y1="${-z}" y2="${-z}" stroke="#bdb6a6" stroke-width="${sw / 2}"/>`;
-  // ombre au sol (bande posée sur la chaussée et les trottoirs)
-  if (s.e > 0) { const N = 80; for (let i = 0; i < N; i++) { const x = i * p.W / N, o = ombre(p, d, x + p.W / N / 2); if (o > 0.02) g += `<rect x="${x}" y="${-fs * 0.35}" width="${p.W / N + 0.01}" height="${fs * 0.35}" fill="#2f3a2b" opacity="${o * 0.75}"/>`; } }
+  // ombre au sol : bande sous la chaussée, détachée d'elle, jaune au soleil et indigo à l'ombre
+  if (s.e > 0) { const N = 80; g += `<rect x="0" y="${fs * 0.8}" width="${p.W}" height="${fs * 0.42}" fill="#f7d774"/>`; for (let i = 0; i < N; i++) { const x = i * p.W / N, o = ombre(p, d, x + p.W / N / 2); if (o > 0.02) g += `<rect x="${x}" y="${fs * 0.8}" width="${p.W / N}" height="${fs * 0.42}" fill="#34386e" opacity="${o * 0.9}" shape-rendering="crispEdges"/>`; } }
   // arbres
   for (const xc of p.xs) {
     g += `<rect x="${xc - 0.2}" y="${-p.F}" width="0.4" height="${p.F}" fill="#6b5338"/>`;
@@ -224,9 +224,10 @@ function legende(p, hw, s) {
   if (p.xs.length) l.push(it(`<ellipse cx="13" cy="7" rx="9" ry="6" fill="#3d6b35" opacity=".7"/>`, T('houppier (plus clair = feuillage plus léger)', 'chioma (più chiara = fogliame più leggero)')));
   if (s.e > 0) {
     l.push(it('<polygon points="2,13 2,1 24,13" fill="#5a6470" opacity=".25"/>', T('volume d’air à l’ombre des bâtiments', 'volume d’aria all’ombra degli edifici')));
-    const bande = o => `<rect x="1" y="3" width="24" height="8" fill="#2f3a2b" opacity="${o}"/>`;      // mêmes opacités que dans le dessin
-    l.push(it(bande(0.75), T('au sol : ombre des bâtiments (pleine)', 'al suolo: ombra degli edifici (piena)')));
-    if (p.xs.length) l.push(it(bande((1 - p.poro) * 0.75), T('au sol : ombre des arbres (filtrée par le feuillage)', 'al suolo: ombra degli alberi (filtrata dal fogliame)')));
+    const bande = o => `<rect x="1" y="3" width="24" height="8" fill="#f7d774"/><rect x="1" y="3" width="24" height="8" fill="#34386e" opacity="${o}"/>`;      // mêmes opacités que dans le dessin
+    l.push(it(bande(0), T('au sol : soleil', 'al suolo: sole')));
+    l.push(it(bande(0.9), T('au sol : ombre des bâtiments (pleine)', 'al suolo: ombra degli edifici (piena)')));
+    if (p.xs.length) l.push(it(bande((1 - p.poro) * 0.9), T('au sol : ombre des arbres (filtrée par le feuillage)', 'al suolo: ombra degli alberi (filtrata dal fogliame)')));
   }
   $('legende').innerHTML = l.join('');
 }
