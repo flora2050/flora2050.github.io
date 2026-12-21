@@ -62,7 +62,7 @@
     <div class="ctl"><span data-it="Impianto">Plantation</span><div class="choix" id="rangs" data-v="2">
       <button data-v="0" data-it="nessuno">aucun</button><button data-v="1" data-it="un marciapiede">un trottoir</button><button data-v="2" data-it="due marciapiedi">deux trottoirs</button><button data-v="3" data-it="spartitraffico centrale">terre-plein central</button></div></div>
     <div class="ctl"><span data-it="Forma della chioma">Forme du houppier</span><div class="choix" id="forme" data-v="o">
-      <button data-v="o" data-it="ovale">ovale</button><button data-v="c" data-it="colonnare">colonnaire</button><button data-v="k" data-it="conica">conique</button><button data-v="p" data-it="a ombrello">en parasol</button></div><p class="note" id="forme-ex"></p></div>
+      <button data-v="o" data-it="ovale">ovale</button><button data-v="c" data-it="colonnare">colonnaire</button><button data-v="k" data-it="conica">conique</button><button data-v="p" data-it="a ombrello">en parasol</button><button data-v="t" data-it="a cortina">en rideau</button></div><p class="note" id="forme-ex"></p></div>
     <div class="ctl"><span data-it="Dimensione adulta">Taille adulte</span><div class="choix" id="taille" data-v="m">
       <button data-v="p" data-it="piccolo">petit</button><button data-v="m" data-it="medio">moyen</button><button data-v="g" data-it="grande">grand</button></div></div>
     <div class="ctl"><div class="titre"><span data-it="Altezza totale">Hauteur totale</span><output id="o-A"></output></div><input type="range" id="A" min="3" max="35" step="0.5" value="12"></div>
@@ -116,6 +116,9 @@ const FORMES = {
   k: { d: 0.45, f: 0.2, ex: T('métaséquoia, cyprès chauve, sapin', 'metasequoia, cipresso calvo, abete'), pts: [[-0.85, -1], [0.85, -1], [1, -0.85], [0.08, 1], [-0.08, 1], [-1, -0.85]] },
   p: { d: 0.85, f: 0.6, ex: T('pin parasol, albizia', 'pino domestico, albizia'), pts: [...arc(33, i => [Math.cos(i * Math.PI / 32), -0.5 + 1.5 * Math.sin(i * Math.PI / 32)]), [-0.6, -1], [0.6, -1]] },
 };
+// taille en rideau : boîte étroite et continue le long de la rue, sans vide entre deux arbres
+FORMES.t = { d: 0.25, f: 0.3, continu: true, ex: T('tilleul, platane, charme, marronnier taillés ; paroi continue le long de la rue', 'tiglio, platano, carpino, ippocastano potati; parete continua lungo la strada'),
+  pts: [[0.92, -1], [1, -0.96], [1, 0.96], [0.92, 1], [-0.92, 1], [-1, 0.96], [-1, -0.96], [-0.92, -1]] };
 const aireForme = pts => Math.abs(pts.reduce((a, [x, z], i) => { const [u, v] = pts[(i + 1) % pts.length]; return a + x * v - u * z; }, 0)) / 2;
 Object.values(FORMES).forEach(f => { f.aire = aireForme(f.pts); });
 const demi = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(v * 2) / 2));
@@ -239,12 +242,13 @@ function dessine(p, hw, s, d, cotes) {
 function dessineArbre(p, xc, sw) {
   const k = $('forme').dataset.v, al = n => { const v = Math.sin(n * 12.9898 + xc) * 43758.5453; return v - Math.floor(v); };      // pseudo-hasard stable
   const X = u => (xc + u * p.r).toFixed(2), Y = v => (-(p.zc + v * p.rv)).toFixed(2), e = Math.max(0.14, p.A * 0.013), bois = '#6b5338';
-  const cime = { o: 0.45, c: 0.8, k: 0.95, p: -0.35 }[k];
+  const cime = { o: 0.45, c: 0.8, k: 0.95, p: -0.35, t: 0.8 }[k];
   // tronc aminci, puis charpentières
   let g = `<path d="M${xc - e * 1.5},0 Q${xc - e},${-p.F * 0.25} ${xc - e * 0.8},${-p.F} L${xc - e * 0.2},${Y(cime)} L${xc + e * 0.2},${Y(cime)} L${xc + e * 0.8},${-p.F} Q${xc + e},${-p.F * 0.25} ${xc + e * 1.5},0 Z" fill="${bois}"/>`;
   const br = { o: [[-0.95, -0.6, 0.05], [-0.8, 0.6, 0.15], [-0.45, -0.55, 0.5], [-0.3, 0.5, 0.6], [0.1, -0.25, 0.75], [0.2, 0.25, 0.78]],
     c: [[-0.7, -0.5, -0.1], [-0.6, 0.5, 0], [-0.2, -0.4, 0.4], [-0.1, 0.4, 0.45]], k: [],
-    p: [[-1.1, -0.75, -0.3], [-1.1, 0.75, -0.3], [-0.9, -0.4, 0.25], [-0.9, 0.4, 0.25], [-0.6, 0.02, 0.5]] }[k];
+    p: [[-1.1, -0.75, -0.3], [-1.1, 0.75, -0.3], [-0.9, -0.4, 0.25], [-0.9, 0.4, 0.25], [-0.6, 0.02, 0.5]],
+    t: [[-0.9, -0.7, -0.6], [-0.85, 0.7, -0.55], [-0.45, -0.7, -0.1], [-0.4, 0.7, -0.05], [0.05, -0.65, 0.4], [0.1, 0.65, 0.45]] }[k];
   for (const [v0, u, v] of br) g += `<path d="M${xc},${Y(v0)} Q${X(u * 0.35)},${Y(v0 + (v - v0) * 0.35)} ${X(u)},${Y(v)}" fill="none" stroke="${bois}" stroke-width="${(e * 0.6).toFixed(2)}" stroke-linecap="round"/>`;
   let d = '';
   if (k === 'k') {                 // conifère : étages de branches légèrement retombantes
@@ -254,7 +258,7 @@ function dessineArbre(p, xc, sw) {
     const pts = [...bord(1, 1), [0, 1], ...bord(-1, 40).reverse()];
     d = pts.map(([u, v], i) => `${i ? 'L' : 'M'}${X(u)},${Y(v)}`).join(' ') + 'Z';
   } else {                         // feuillus, cyprès, pin parasol : bord en touffes de feuillage
-    const c = p.forme.pts.map(([u, v]) => [u * p.r * 0.93, v * p.rv * 0.95]), t = { o: 0.22, c: 0.3, p: 0.2 }[k] * Math.sqrt(p.r * p.rv), pts = [];
+    const c = p.forme.pts.map(([u, v]) => [u * p.r * 0.93, v * p.rv * 0.95]), t = { o: 0.22, c: 0.3, p: 0.2, t: 0.13 }[k] * Math.sqrt(p.r * p.rv), pts = [];
     let reste = 0, n = 0;
     c.forEach(([x, z], i) => { const [x2, z2] = c[(i + 1) % c.length], L = Math.hypot(x2 - x, z2 - z); let a = reste;
       while (a < L) { pts.push([x + (x2 - x) * a / L, z + (z2 - z) * a / L]); a += t * (0.75 + 0.6 * al(++n)); } reste = a - L; });
@@ -264,7 +268,7 @@ function dessineArbre(p, xc, sw) {
   g += `<path class="houppier" d="${d}" fill="#3d6b35" opacity="${0.95 - p.poro}" stroke="#2c5226" stroke-width="${sw}" stroke-linejoin="round"/>`;
   // touffes éclairées et ombrées, pour le volume
   if (k !== 'k') for (let i = 0; i < 12; i++) {
-    const a = al(i + 90) * 2 * Math.PI, m = 0.2 + 0.42 * al(i + 120), u = Math.cos(a) * m, v = Math.sin(a) * m + (k === 'p' ? 0.05 : 0), R = (0.13 + 0.07 * al(i + 150)) * Math.sqrt(p.r * p.rv) * (k === 'c' ? 0.7 : 1);
+    const a = al(i + 90) * 2 * Math.PI, m = 0.2 + 0.42 * al(i + 120), u = Math.cos(a) * m, v = Math.sin(a) * m + (k === 'p' ? 0.05 : 0), R = (0.13 + 0.07 * al(i + 150)) * Math.sqrt(p.r * p.rv) * (k === 'c' || k === 't' ? 0.7 : 1);
     g += `<path d="M${(xc + u * p.r - R).toFixed(2)},${Y(v)} a${R.toFixed(2)},${(R * 0.8).toFixed(2)} 0 0 1 ${(2 * R).toFixed(2)},0" fill="none" stroke="${v > 0 ? '#86ad72' : '#28491f'}" stroke-width="${(sw * 1.2).toFixed(2)}" stroke-linecap="round" opacity=".55"/>`;
   }
   return g;
@@ -279,7 +283,7 @@ function legende(p, hw, s) {
     if (fr) l.push(it(`<ellipse cx="13" cy="7" rx="10" ry="5" fill="none" stroke="${b}" stroke-width="1.6" stroke-dasharray="4 3" opacity=".6"/>`, T('tourbillon freiné par les houppiers', 'vortice frenato dalle chiome')));
     if (fr && hw >= 0.65) l.push(it('<circle cx="7" cy="9" r="2" fill="#8a4b12"/><circle cx="13" cy="5" r="2" fill="#8a4b12" opacity=".7"/><circle cx="19" cy="10" r="2" fill="#8a4b12" opacity=".4"/>', T('polluants du trafic (plus foncé = plus concentré)', 'inquinanti del traffico (più scuro = più concentrato)')));
   } else l.push(it(`<circle cx="13" cy="7" r="5" fill="none" stroke="${b}" stroke-width="1.4"/><circle cx="13" cy="7" r="1.7" fill="${b}"/>`, T('vent dans l’axe, vu de face (plus grand = plus rapide)', 'vento lungo l’asse, visto di fronte (più grande = più veloce)')));
-  if (p.xs.length) l.push(it(`<polygon points="${p.forme.pts.map(([u, z]) => `${13 + u * (p.forme === FORMES.c ? 3 : 8)},${7 - z * 6}`).join(' ')}" fill="#3d6b35" opacity=".7"/>`, T('houppier (plus clair = feuillage plus léger)', 'chioma (più chiara = fogliame più leggero)')));
+  if (p.xs.length) l.push(it(`<polygon points="${p.forme.pts.map(([u, z]) => `${13 + u * (p.forme.d < 0.3 ? 3 : 8)},${7 - z * 6}`).join(' ')}" fill="#3d6b35" opacity=".7"/>`, T('houppier (plus clair = feuillage plus léger)', 'chioma (più chiara = fogliame più leggero)')));
   if (s.e > 0) {
     l.push(it('<polygon points="2,13 2,1 24,13" fill="#5a6470" opacity=".25"/>', T('volume d’air à l’ombre des bâtiments', 'volume d’aria all’ombra degli edifici')));
     const bande = o => `<rect x="1" y="3" width="24" height="8" fill="#f7d774"/><rect x="1" y="3" width="24" height="8" fill="#34386e" opacity="${o}"/>`;      // mêmes opacités que dans le dessin
@@ -450,7 +454,9 @@ function pietons(p) {
   return [0, 1].map(i => {
     const xc = p.xs.find(x => i ? x > p.W - p.T - 0.01 : x < p.T + 0.01);
     if (xc == null) return { x: i ? p.W - p.T / 2 : p.T / 2 };
-    return { x: i ? Math.min(p.W - 0.3, xc + 0.7) : Math.max(0.3, xc - 0.7), sans: { ...p, xs: p.xs.filter(x => x !== xc) } };
+    const x = i ? Math.min(p.W - 0.3, xc + 0.7) : Math.max(0.3, xc - 0.7);
+    if (p.forme.continu) return { x };
+    return { x, sans: { ...p, xs: p.xs.filter(x => x !== xc) } };
   });
 }
 function courbeTmrt(p) {          // les deux trottoirs au fil du jour, avec les arbres
