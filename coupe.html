@@ -342,14 +342,31 @@ function textes(p, hw, s, d, cotes) {
     : !fr ? T(`polluants poussés vers la façade ${cotes[0]}`, `inquinanti spinti verso la facciata ${cotes[0]}`)
     : [T(`légère accumulation de polluants côté ${cotes[0]}`, `lieve accumulo di inquinanti sul lato ${cotes[0]}`),
        T(`polluants accumulés côté ${cotes[0]} : les houppiers freinent l’air`, `inquinanti accumulati sul lato ${cotes[0]}: le chiome frenano l’aria`),
-       T(`polluants piégés côté ${cotes[0]} : houppiers trop denses ou trop grands`, `inquinanti intrappolati sul lato ${cotes[0]}: chiome troppo dense o troppo grandi`)][nf];
+       base >= 3 ? T(`polluants piégés côté ${cotes[0]}`, `inquinanti intrappolati sul lato ${cotes[0]}`)
+         : T(`polluants piégés côté ${cotes[0]} : houppiers trop denses ou trop grands`, `inquinanti intrappolati sul lato ${cotes[0]}: chiome troppo dense o troppo grandi`)][nf];
+  // que faire : d'abord savoir si le problème vient de la rue ou des arbres
+  const conseils = [];
+  if (base >= 3) {
+    conseils.push(T(`Changer les houppiers ne suffit pas : même sans arbres, l’air se renouvelle mal, car la rue est trop étroite pour ses façades (il faudrait au moins ${Math.ceil(p.H)} m de large). Le levier principal est de réduire le trafic`,
+      `Cambiare le chiome non basta: anche senza alberi l’aria si rinnova male, perché la strada è troppo stretta per le sue facciate (servirebbero almeno ${Math.ceil(p.H)} m di larghezza). La leva principale è ridurre il traffico`));
+    if (nf) conseils.push(T('Ici les arbres freinent encore l’air : préférer des arbres plus petits, plus légers ou un seul rang', 'Qui gli alberi frenano ancora l’aria: preferire alberi più piccoli, più leggeri o un solo filare'));
+  } else if (nf) {
+    const leger = { ...p, poro: 0.45 };
+    if (p.poro < 0.45 && !niveauFrein(leger)) conseils.push(T('Un feuillage léger suffit à retrouver un renouvellement correct', 'Basta un fogliame leggero per ritrovare un ricambio discreto'));
+    else {
+      const Dmax = Math.floor(2 * p.r * 0.15 / occEff(leger) * 2) / 2;      // diamètre qui ramène le frein au premier palier, feuillage léger
+      const unRang = p.xs.length > 1 && occEff(leger) / 2 <= 0.15, dejaLeger = p.poro >= 0.45;
+      conseils.push(T(`${dejaLeger ? 'Le feuillage est déjà léger : il faut' : 'Alléger le feuillage ne suffit pas : il faut aussi'} réduire les houppiers à ${fmt(Dmax, 1)} m de diamètre${unRang ? ', ou ne garder qu’un rang' : ''}`,
+        `${dejaLeger ? 'Il fogliame è già leggero: bisogna' : 'Alleggerire il fogliame non basta: bisogna anche'} ridurre le chiome a ${fmt(Dmax, 1)} m di diametro${unRang ? ', o tenere un solo filare' : ''}`));
+    }
+  }
   const cel = (t, g, n) => `<div><span class="note">${t}</span><b>${g}</b><span>${n}</span></div>`;
   const synth = `<div class="sintesi">`
     + cel(T('Rue', 'Strada'), `H/W ${fmt(hw, 2)}`, hw < 0.3 ? T('large, ouverte', 'larga, aperta') : hw < 0.65 ? T('moyennement ouverte', 'mediamente aperta') : hw < 2 ? T('rue-canyon', 'strada-canyon') : T('très encaissée', 'molto incassata'))
     + cel(T('Air', 'Aria'), T(`renouvellement ${air}`, `ricambio ${air}`), pol)
     + cel(T('Ombre', 'Ombra') + ` ${$('o-h').textContent}`, po ? `${fmt((po[0] + po[1]) * 100)} %` : T('nuit', 'notte'), T(`soleil direct : ${cotes[0]} ${fmt(hs[0], 1)} h, ${cotes[1]} ${fmt(hs[1], 1)} h`, `sole diretto: ${cotes[0]} ${fmt(hs[0], 1)} h, ${cotes[1]} ${fmt(hs[1], 1)} h`))
     + cel(T('Chaleur ressentie', 'Calore percepito'), tm.map((v, i) => tra[i] == null || Math.abs(tra[i] - v) < 1 ? `${fmt(v)}` : `${fmt(Math.min(v, tra[i]))}–${fmt(Math.max(v, tra[i]))}`).join(' / ') + ' °C', T(`trottoirs ${cotes[0]} / ${cotes[1]}${tra.some(v => v != null) ? ', de l’arbre à l’entre-deux' : ''}, air ${p.Ta} °C`, `marciapiedi ${cotes[0]} / ${cotes[1]}${tra.some(v => v != null) ? ', dall’albero allo spazio tra due alberi' : ''}, aria ${p.Ta} °C`))
-    + [...new Set(alertes)].map(a => `<p class="alerte">⚠ ${a}.</p>`).join('') + `</div>`;
+    + [...conseils, ...new Set(alertes)].map(a => `<p class="alerte">⚠ ${a}.</p>`).join('') + `</div>`;
   $('res').innerHTML = synth + html;
 }
 
