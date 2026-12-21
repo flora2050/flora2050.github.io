@@ -223,8 +223,10 @@ function legende(p, hw, s) {
   } else l.push(it(`<circle cx="13" cy="7" r="5" fill="none" stroke="${b}" stroke-width="1.4"/><circle cx="13" cy="7" r="1.7" fill="${b}"/>`, T('vent dans l’axe, vu de face (plus grand = plus rapide)', 'vento lungo l’asse, visto di fronte (più grande = più veloce)')));
   if (p.xs.length) l.push(it(`<ellipse cx="13" cy="7" rx="9" ry="6" fill="#3d6b35" opacity=".7"/>`, T('houppier (plus clair = feuillage plus léger)', 'chioma (più chiara = fogliame più leggero)')));
   if (s.e > 0) {
-    l.push(it('<polygon points="2,13 2,1 24,13" fill="#5a6470" opacity=".25"/>', T('ombre portée des bâtiments', 'ombra proiettata dagli edifici')));
-    l.push(it('<rect x="0" y="3" width="8" height="8" fill="#2f3a2b" opacity=".7"/><rect x="9" y="3" width="8" height="8" fill="#2f3a2b" opacity=".3"/>', T('bande au sol : ombre (plus foncé = plus dense)', 'fascia al suolo: ombra (più scura = più densa)')));
+    l.push(it('<polygon points="2,13 2,1 24,13" fill="#5a6470" opacity=".25"/>', T('volume d’air à l’ombre des bâtiments', 'volume d’aria all’ombra degli edifici')));
+    const bande = o => `<rect x="1" y="3" width="24" height="8" fill="#2f3a2b" opacity="${o}"/>`;      // mêmes opacités que dans le dessin
+    l.push(it(bande(0.75), T('au sol : ombre des bâtiments (pleine)', 'al suolo: ombra degli edifici (piena)')));
+    if (p.xs.length) l.push(it(bande((1 - p.poro) * 0.75), T('au sol : ombre des arbres (filtrée par le feuillage)', 'al suolo: ombra degli alberi (filtrata dal fogliame)')));
   }
   $('legende').innerHTML = l.join('');
 }
