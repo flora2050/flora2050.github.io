@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Villes jumelles 2050 — Flora2050</title>
+<meta name="titre-it" content="Città gemelle 2050 — Flora2050">
+<script src="lingua.js"></script>
+<script data-goatcounter="https://flora2050.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<style>
+  .page { max-width: 80rem; margin: 0 auto; padding: .5rem 1.5rem 3rem; }
+  .choix { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center; margin: .6rem 0 .8rem; }
+  .groupe { display: flex; gap: .35rem; flex-wrap: wrap; }
+  .puce { font: inherit; font-size: .9rem; padding: .25rem .75rem; border: 1px solid var(--trait); border-radius: 99px; background: var(--carte); color: var(--texte); cursor: pointer; }
+  .puce.on { background: var(--vert); border-color: var(--vert); color: #fff; }
+  #carte { height: 72vh; min-height: 26rem; border: 1px solid var(--trait); border-radius: 10px; }
+  #carte .leaflet-tile-pane { filter: grayscale(.7) opacity(.7); }
+  .etiq { background: rgba(255,255,255,.92); border: 1px solid var(--trait); border-radius: 6px; padding: 1px 6px; box-shadow: none; line-height: 1.15; text-align: center; }
+  .etiq::before { display: none; }
+  .etiq small { display: block; color: var(--doux); font-size: .7rem; text-decoration: line-through; text-decoration-color: #b5782a88; }
+  .etiq b { font-size: .86rem; color: var(--texte); }
+  .etiq.q0 b { color: var(--vert); } .etiq.q2 b { color: var(--doux); font-weight: 600; font-style: italic; }
+  .legende { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .85rem; color: var(--doux); margin: .6rem 0 0; }
+  .legende i { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .3rem; vertical-align: -1px; }
+  .note { font-size: .88rem; color: var(--doux); max-width: 52rem; }
+  .pop h3 { margin: 0 0 .3rem; font-size: 1rem; color: var(--vert); }
+  .pop ol { margin: .2rem 0 .3rem; padding-left: 1.2rem; } .pop li { margin: .15rem 0; }
+  .pop .q { font-size: .8rem; color: var(--doux); }
+</style>
+</head>
+<body>
+<header>
+  <div class="testata"><h1><a href="./" style="color:inherit;text-decoration:none">Flora2050</a> <a class="beta" href="a-propos.html#beta" title="Site en version bêta : données et choix en cours de vérification" data-it-title="Sito in versione beta: dati e scelte in corso di verifica" data-it="beta">bêta</a></h1>
+  <nav class="pages" aria-label="Pages"><a href="./" data-it="Palette di un sito">Palette d'un site</a><a href="villes.html" data-it="Gli alberi delle città">Les arbres des villes</a><a href="gemelle.html" aria-current="page" data-it="Città gemelle 2050">Villes jumelles 2050</a><a href="coupe.html" data-it="Sezione stradale">Coupe de rue</a><a href="a-propos.html" data-it="Chi siamo e metodo">À propos et méthode</a></nav></div>
+  <p data-it="Ogni città di Francia e d'Italia prende il nome della città che ha già oggi il clima che lei avrà verso il 2050. Cliccate sulla carta per un luogo qualsiasi.">Chaque ville de France et d'Italie prend le nom de la ville qui a déjà aujourd'hui le climat qu'elle aura vers 2050. Cliquez sur la carte pour un lieu quelconque.</p>
+</header>
+<div class="page">
+  <div class="choix">
+    <div class="groupe" id="scen" role="group">
+      <button class="puce on" data-s="ssp370" data-it="Riscaldamento moderato (SSP3-7.0)">Réchauffement modéré (SSP3-7.0)</button>
+      <button class="puce" data-s="ssp585" data-it="Riscaldamento forte (SSP5-8.5)">Réchauffement fort (SSP5-8.5)</button>
+    </div>
+    <div class="groupe" id="ou" role="group">
+      <button class="puce on" data-o="estero" data-it="Gemella all'estero">Jumelle à l'étranger</button>
+      <button class="puce" data-o="tutte" data-it="Anche in Francia e in Italia">Aussi en France et en Italie</button>
+    </div>
+  </div>
+  <div id="carte"></div>
+  <div class="legende">
+    <span><i style="background:#3d6b35"></i><span data-it="clima molto simile">climat très proche</span></span>
+    <span><i style="background:#b5782a"></i><span data-it="simile">proche</span></span>
+    <span><i style="background:#9a9483"></i><span data-it="nessuna vera gemella: la più vicina, in corsivo">pas de vraie jumelle : la plus proche, en italique</span></span>
+  </div>
+  <p class="note l-fr">Climat 2041–2070 (moyenne de cinq modèles CMIP6, CHELSA v2.1) comparé au climat 1981–2010 de 747 villes de plus de 100 000 habitants, des Canaries à l'Iran et du Sahara à la Scandinavie, à plus de 100 km. Cinq mesures comptent : maximum de l'été, minimum de l'hiver, pluie annuelle, pluie du trimestre le plus sec, bilan hydrique de l'été. La plaine du Pô n'a pas de vraie jumelle : des étés aussi chauds et humides avec des hivers frais n'existent aujourd'hui nulle part dans cette zone.</p>
+  <p class="note l-it">Clima 2041–2070 (media di cinque modelli CMIP6, CHELSA v2.1) confrontato con il clima 1981–2010 di 747 città sopra i 100 000 abitanti, dalle Canarie all'Iran e dal Sahara alla Scandinavia, a più di 100 km. Contano cinque misure: massima estiva, minima invernale, pioggia annua, pioggia del trimestre più secco, bilancio idrico estivo. La pianura padana non ha una vera gemella: estati così calde e umide con inverni freschi oggi non esistono in nessun luogo di quest'area.</p>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+let G, scen = 'ssp370', ou = 'estero', etiquettes = null, trait = null;
+const carte = L.map('carte', { zoomSnap: .5 }).setView([44.2, 7.5], 5.5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(carte);
+const nom = c => T(c[0], c[1]);
+const pays = (() => { try { const d = new Intl.DisplayNames([LANG], { type: 'region' }); return k => { try { return d.of(k); } catch { return k; } }; } catch { return k => k; } })();
+const qualite = d => d < 10 ? 0 : d < 20 ? 1 : 2;              // d × 10 dans le fichier
+const COUL = ['#3d6b35', '#b5782a', '#9a9483'];
+const MOT = [T('climat très proche', 'clima molto simile'), T('climat proche', 'clima simile'), T('pas de vraie jumelle, la plus proche', 'nessuna vera gemella, la più vicina')];
+const maille = (lat, lng) => `${Math.floor((lat - G.origine[0]) / G.passo[0])},${Math.floor((lng - G.origine[1]) / G.passo[1])}`;
+const choixJumelle = l => ou === 'estero' ? (l.find(([b]) => !['FR', 'IT'].includes(G.citta[b][5])) || l[0]) : l[0];
+
+function dessine() {
+  if (etiquettes) etiquettes.remove();
+  etiquettes = L.layerGroup();
+  const z = carte.getZoom(), posees = [];                         // étiquettes : les plus grandes villes d'abord, sans chevauchement
+  for (const i of G.fonti) {
+    const c = G.citta[i], m = G.maglie[maille(c[2], c[3])]; if (!m) continue;
+    const [b, d] = choixJumelle(m[scen]), q = qualite(d);
+    L.circleMarker([c[2], c[3]], { radius: 5, color: '#fff', weight: 1.5, fillColor: COUL[q], fillOpacity: 1 })
+      .on('click', e => { L.DomEvent.stopPropagation(e); popup(L.latLng(c[2], c[3]), nom(c)); }).addTo(etiquettes);
+    const p = carte.latLngToLayerPoint([c[2], c[3]]);
+    if (posees.some(o => Math.abs(o.x - p.x) < 95 && Math.abs(o.y - p.y) < 38)) continue;
+    posees.push(p);
+    L.tooltip({ permanent: true, direction: 'top', offset: [0, -5], className: `etiq q${q}`, interactive: false })
+        .setLatLng([c[2], c[3]]).setContent(`<small>${nom(c)}</small><b>${nom(G.citta[b])}</b>`).addTo(etiquettes);
+  }
+  etiquettes.addTo(carte);
+}
+function popup(ll, titre) {
+  const m = G.maglie[maille(ll.lat, ll.lng)];
+  if (trait) { trait.remove(); trait = null; }
+  if (!m) { L.popup().setLatLng(ll).setContent(T('Hors de la France et de l\'Italie : pas de données ici.', 'Fuori da Francia e Italia: nessun dato qui.')).openOn(carte); return; }
+  const l = m[scen], [b] = choixJumelle(l), c = G.citta[b];
+  const km = Math.round(carte.distance(ll, [c[2], c[3]]) / 1000);
+  trait = L.polyline([ll, [c[2], c[3]]], { color: '#6b3d8f', weight: 2, dashArray: '5 6' }).addTo(carte);
+  L.popup({ maxWidth: 320 }).setLatLng(ll).setContent(`<div class="pop"><h3>${titre || T('Ce lieu', 'Questo luogo')} ${T('en 2050 ≈', 'nel 2050 ≈')} ${nom(c)}</h3>`
+    + `<ol>${l.map(([k, d]) => { const x = G.citta[k]; return `<li><b>${nom(x)}</b>, ${pays(x[5])} <span class="q">· ${MOT[qualite(d)]} (${(d / 10).toFixed(1).replace('.', ',')})</span></li>`; }).join('')}</ol>`
+    + `<span class="q">${km.toLocaleString(LANG)} km · ${T('distance climatique : moins de 1 très proche, plus de 2 pas de vraie jumelle', 'distanza climatica: sotto 1 molto simile, sopra 2 nessuna vera gemella')}</span></div>`)
+    .on('remove', () => { if (trait) { trait.remove(); trait = null; } }).openOn(carte);
+}
+carte.on('click', e => popup(e.latlng));
+carte.on('zoomend', () => G && dessine());
+$('#scen').onclick = e => { const s = e.target.dataset.s; if (!s) return; scen = s; for (const b of $('#scen').children) b.classList.toggle('on', b === e.target); carte.closePopup(); dessine(); };
+$('#ou').onclick = e => { const o = e.target.dataset.o; if (!o) return; ou = o; for (const b of $('#ou').children) b.classList.toggle('on', b === e.target); carte.closePopup(); dessine(); };
+fetch('dati/gemelle.json').then(r => r.json()).then(d => { G = d; dessine(); });
+</script>
+</body>
+</html>
