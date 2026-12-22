@@ -773,11 +773,16 @@ $('#cherche-lieu').addEventListener('input', e => {
         fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=6`).then(r => r.json()).catch(() => ({})),
         fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lang=fr&bbox=6.6,35.4,18.6,47.1`).then(r => r.json()).catch(() => ({}))]);
       const li = (lat, lng, a, b, sc) => ({ sc, cle: `${a}|${b}`, h: `<li data-lat="${lat}" data-lng="${lng}"><b>${echappe(a)}</b> <i>${echappe(b)}</i></li>` });
+      // ordre : nom identique à la recherche d'abord, puis communes, puis rues et lieux-dits (« Trani » : la ville des Pouilles avant « Tranigue »)
+      const norme = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+      const pareil = nom => norme(nom) === norme(q) ? 0.5 : 0;
+      const COMMUNES_OSM = new Set(['city', 'town', 'village', 'municipality']);
       const lieux = [
-        ...(fr.features || []).map(f => { const [lng, lat] = f.geometry.coordinates, pr = f.properties;
-          return li(lat, lng, pr.name, pr.type === 'municipality' ? pr.context : pr.postcode + ' ' + pr.city, pr.score || 0); }),
-        ...(it.features || []).filter(f => f.properties.countrycode === 'IT').slice(0, 5).map(f => { const [lng, lat] = f.geometry.coordinates, pr = f.properties;
-          return li(lat, lng, pr.name, [pr.city !== pr.name && pr.city, pr.county, pr.state, T('Italie', 'Italia')].filter(Boolean).join(', '), 0.6); }),
+        ...(fr.features || []).map(f => { const [lng, lat] = f.geometry.coordinates, pr = f.properties, commune = pr.type === 'municipality';
+          return li(lat, lng, pr.name, commune ? pr.context : pr.postcode + ' ' + pr.city, (pr.score || 0) * (commune ? 1 : 0.7) + pareil(pr.name)); }),
+        ...(it.features || []).filter(f => f.properties.countrycode === 'IT').map(f => { const [lng, lat] = f.geometry.coordinates, pr = f.properties;
+          return li(lat, lng, pr.name, [pr.city !== pr.name && pr.city, pr.county, pr.state, T('Italie', 'Italia')].filter(Boolean).join(', '),
+            (COMMUNES_OSM.has(pr.osm_value) ? 0.85 : 0.5) + pareil(pr.name)); }),
       ];
       if (!fr.features && !it.features) throw new Error('hors ligne');
       const vus = new Set();                                             // Photon renvoie souvent le même lieu plusieurs fois
