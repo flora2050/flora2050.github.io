@@ -292,8 +292,6 @@ fetch('dati/base.json').then(r => r.json()).then(d => {
   D = d; D.zones = new Map();
   D.region = new Map(d.copertura.map(([i, j, r]) => [`${i},${j}`, r]));
   D.clim = new Map(d.copertura.filter(c => c[3]).map(([i, j, , v]) => [`${i},${j}`, { i, j, att: v.slice(0, 5), ssp370: v.slice(5, 10), ssp585: v.slice(10, 15) }]));
-  const centile = (k, q) => { const v = [...D.clim.values()].map(c => c.att[k]).sort((a, b) => a - b); return v[Math.floor(q * (v.length - 1))]; };
-  D.bordChaud = centile(0, .95); D.bordSec = centile(4, .05);       // bords des données : voir tientClimat
   $('#maj').textContent = `${T('Données du', 'Dati del')} ${d.creato}` + (d.doi ? `, GBIF doi:${d.doi}.` : '.');
   const [dl, dn] = d.passo;
   for (const [i, j] of d.copertura) { const [a, b] = coin(i, j); L.rectangle([[a, b], [a + dl, b + dn]], { weight: 0, fillOpacity: .07, fillColor: '#3d6b35', interactive: false }).addTo(carte); }
@@ -344,24 +342,18 @@ const vivaiLocaux = i => { const o = origineSite(); return tousIci(i).filter(v =
 const fmt = (x, u) => `${u === '°C' ? x.toFixed(1).replace('.', ',') : Math.round(x)} ${u}`;
 // l'espèce supporte-t-elle ce climat ? niche u.n = [T max supportée, T min supportée, trimestre sec minimal, pluie annuelle minimale,
 //   bilan estival minimal, puis le cœur de l'aire : T max 90e centile, bilan estival 10e, trimestre sec 10e]
-// Niches mesurées sur la France et l'Italie seulement : une espèce présente dans les mailles les plus chaudes (ou les plus sèches)
-// d'aujourd'hui a sa vraie limite au-delà, hors des données (caroubier, lentisque… vont jusqu'au Maghreb). Au-delà de ces bords,
-// on ne l'écarte pas : elle passe « à la limite », avec la raison. D.bordChaud / D.bordSec : 95e / 5e centile des mailles.
-const tronqueChaud = n => n[0] >= D.bordChaud, tronqueSec = n => n[4] <= D.bordSec;
+// Niches mesurées sur toute l'aire connue des espèces de France et d'Italie, de la Scandinavie au Sahara et à l'Iran (usi.py :
+// mailles FR+IT + mailles de 0,25° ailleurs, GBIF depuis 1990) : le caroubier tient jusqu'à 35 °C, plus seulement jusqu'au bord de la carte.
 function tientClimat(i, f) {
   const n = D.usi[i]?.n; if (!n) return null;
-  return (f[0] <= n[0] + 0.5 || tronqueChaud(n)) && f[1] >= n[1] - 0.5 && f[3] >= n[2] * 0.9 && f[2] >= n[3] * 0.9 && (f[4] >= n[4] - 10 || tronqueSec(n));
+  return f[0] <= n[0] + 0.5 && f[1] >= n[1] - 0.5 && f[3] >= n[2] * 0.9 && f[2] >= n[3] * 0.9 && f[4] >= n[4] - 10;
 }
 // hors du cœur de son aire : l'espèce tient encore, mais à la limite (raisons en clair)
 function limite(i, f) {
   const n = D.usi[i]?.n; if (!f || !n || n.length < 8) return [];
   const r = [];
-  if (f[0] > n[0] + 0.5) r.push(T(`été plus chaud (${fmt(f[0], '°C')}) que partout où elle pousse en France et en Italie : à vérifier sur son aire méditerranéenne`,
-    `estate più calda (${fmt(f[0], '°C')}) che ovunque cresca in Francia e in Italia: da verificare sul suo areale mediterraneo`));
-  else if (f[0] > n[5]) r.push(T(`été plus chaud (${fmt(f[0], '°C')}) que dans 90 % de son aire`, `estate più calda (${fmt(f[0], '°C')}) che nel 90 % del suo areale`));
-  if (f[4] < n[4] - 10) r.push(T(`été plus sec (bilan ${fmt(f[4], 'mm')}) que partout où elle pousse en France et en Italie`,
-    `estate più secca (bilancio ${fmt(f[4], 'mm')}) che ovunque cresca in Francia e in Italia`));
-  else if (f[4] < n[6]) r.push(T(`été plus sec (bilan ${fmt(f[4], 'mm')}) que dans 90 % de son aire`, `estate più secca (bilancio ${fmt(f[4], 'mm')}) che nel 90 % del suo areale`));
+  if (f[0] > n[5]) r.push(T(`été plus chaud (${fmt(f[0], '°C')}) que dans 90 % de son aire`, `estate più calda (${fmt(f[0], '°C')}) che nel 90 % del suo areale`));
+  if (f[4] < n[6]) r.push(T(`été plus sec (bilan ${fmt(f[4], 'mm')}) que dans 90 % de son aire`, `estate più secca (bilancio ${fmt(f[4], 'mm')}) che nel 90 % del suo areale`));
   if (f[3] < n[7]) r.push(T(`trimestre sec plus sec que dans 90 % de son aire`, `trimestre secco più secco che nel 90 % del suo areale`));
   return r;
 }
